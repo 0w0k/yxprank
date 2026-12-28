@@ -1,0 +1,3 @@
+* text=auto eol=lf
+data/replays/*.json -text linguist-generated=true
+data/names.json linguist-generated=true
