@@ -1,0 +1,10 @@
+{
+  "dataset": "https://huggingface.co/datasets/sharpobject/yxp_replays",
+  "revision": "a61a8231738f96a0569da0e735ef9cfcd12b400a",
+  "season": 11,
+  "seasonMec": 10,
+  "archives": {
+    "archives/35/35429000.tar.zst": "00e7a22ee7cc347a561cdadc9418258bcad444b14e551e17815439a948b3ceb8",
+    "archives/35/35428000.tar.zst": "f1607a60890d8040ffa6d32d9aa7d498cacb8980b9257eeef79a2cb4c278b07b"
+  }
+}
