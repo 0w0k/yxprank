@@ -42,7 +42,7 @@ test('verified main views reconcile with the three version audits', () => {
       }
     }
   }
-  assert.deepEqual({ games, views, rounds }, { games: 48419, views: 166221, rounds: 2701185 })
+  assert.deepEqual({ games, views, rounds }, { games: 48615, views: 166425, rounds: 2704980 })
 })
 
 test('Jian Kuang Liu Zhuan is counted once per offer, matching final selections', () => {
@@ -51,7 +51,7 @@ test('Jian Kuang Liu Zhuan is counted once per offer, matching final selections'
     [
       [319, 67, 67],
       [390, 193, 193],
-      [9, 4, 4],
+      [10, 5, 5],
     ],
   )
 })

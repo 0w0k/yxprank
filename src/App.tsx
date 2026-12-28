@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Analysis } from './analysis/Analysis.tsx'
+import { report } from './analysis/model.ts'
 import { ArrowUpRight, CalendarDays, Check, Clock3, CodeXml, Copy, Download, Layers3 } from 'lucide-react'
 import source from '../data/source.json'
 import { Avatar } from './Avatar.tsx'
@@ -49,7 +50,7 @@ function Header({ replay, analysis }: { replay: Replay; analysis: boolean }) {
       </div>
       <a
         className="source"
-        href={`${source.dataset}/tree/${source.revision}/archives/35`}
+        href={`${source.dataset}/tree/${analysis ? report.revision : source.revision}/archives/35`}
         target="_blank"
         rel="noreferrer"
       >

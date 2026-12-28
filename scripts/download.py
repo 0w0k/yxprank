@@ -8,7 +8,8 @@ import time
 
 CACHE = Path('.cache/archives')
 SOURCE = json.loads(Path('data/source.json').read_text())
-REVISION = SOURCE['revision']
+# The analysis window advances independently from the ten-game replay sample.
+REVISION = 'fb4ef654d435b8015a63eae74dc1a792c844c762'
 FIRST = 35090000
 
 

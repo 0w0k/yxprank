@@ -23,7 +23,7 @@ interface Version {
   end: number
 }
 
-export const report: { versions: Record<string, Version>; threshold: number; seasonMec: number } =
+export const report: { revision: string; versions: Record<string, Version>; threshold: number; seasonMec: number } =
   JSON.parse(raw)
 
 function addCounts(target: number[], values: number[]) {
