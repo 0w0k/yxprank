@@ -1,4 +1,4 @@
-import names from '../data/names.json'
+import names from '../data/names.json' with { type: 'json' }
 import { cardInfo } from './replay.ts'
 
 declare const __ART_FILES__: string[]
