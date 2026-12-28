@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Analysis } from './analysis/Analysis.tsx'
 import { ArrowUpRight, CalendarDays, Check, Clock3, CodeXml, Copy, Download, Layers3 } from 'lucide-react'
 import source from '../data/source.json'
 import { Avatar } from './Avatar.tsx'
@@ -16,7 +17,7 @@ function download({ raw, game }: Replay) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
-function Header({ replay }: { replay: Replay }) {
+function Header({ replay, analysis }: { replay: Replay; analysis: boolean }) {
   return (
     <header className="bar">
       <div className="brand">
@@ -38,14 +39,29 @@ function Header({ replay }: { replay: Replay }) {
       <span className="season" title={`seasonMec = ${source.seasonMec}`}>
         第 {source.season} 赛季<span> · 百家之道</span>
       </span>
-      <a href={`${source.dataset}/tree/${source.revision}/archives/35`} target="_blank" rel="noreferrer">
+      <div className="sections">
+        <a href="#replays" aria-current={!analysis ? 'page' : undefined}>
+          单局复盘
+        </a>
+        <a href="#analysis" aria-current={analysis ? 'page' : undefined}>
+          角色分析
+        </a>
+      </div>
+      <a
+        className="source"
+        href={`${source.dataset}/tree/${source.revision}/archives/35`}
+        target="_blank"
+        rel="noreferrer"
+      >
         数据来源
         <ArrowUpRight size={18} />
       </a>
-      <button className="outline export" onClick={() => download(replay)} aria-label="导出 JSON">
-        <Download />
-        <span>导出 JSON</span>
-      </button>
+      {!analysis && (
+        <button className="outline export" onClick={() => download(replay)} aria-label="导出 JSON">
+          <Download />
+          <span>导出 JSON</span>
+        </button>
+      )}
     </header>
   )
 }
@@ -115,33 +131,51 @@ function Match({ replay }: { replay: Replay }) {
 
 export function App({ replays }: { replays: Replay[] }) {
   const [active, setActive] = useState(replays[0]!)
+  const [analysis, setAnalysis] = useState(location.hash === '#analysis')
+  useEffect(() => {
+    const change = () => setAnalysis(location.hash === '#analysis')
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
+  useEffect(() => {
+    document.title = analysis ? '弈仙复盘 · 角色分析' : '弈仙复盘 · 最新 10 局'
+    window.scrollTo(0, 0)
+  }, [analysis])
   return (
     <>
-      <Header replay={active} />
-      <div className="workspace">
-        <aside>
-          <h2>
-            最新对局 <small>{replays.length} 局</small>
-          </h2>
-          <nav aria-label="最新对局">
-            {replays.map((replay) => {
-              const { game } = replay
-              return (
-                <button key={game.codeId} aria-pressed={active === replay} onClick={() => setActive(replay)}>
-                  <Avatar id={game.charId} />
-                  <span className="match-name">
-                    <b>{character(game.charId)}</b> {career(game.career)}
-                  </span>
-                  <time>{dateTime(game.beginTs).slice(-8)}</time>
-                  <span>#{game.codeId}</span>
-                  <span>{game.round} 轮</span>
-                </button>
-              )
-            })}
-          </nav>
-        </aside>
-        <Match key={active.game.codeId} replay={active} />
-      </div>
+      <Header replay={active} analysis={analysis} />
+      {analysis ? (
+        <Analysis />
+      ) : (
+        <div className="workspace">
+          <aside>
+            <h2>
+              最新对局 <small>{replays.length} 局</small>
+            </h2>
+            <nav aria-label="最新对局">
+              {replays.map((replay) => {
+                const { game } = replay
+                return (
+                  <button
+                    key={game.codeId}
+                    aria-pressed={active === replay}
+                    onClick={() => setActive(replay)}
+                  >
+                    <Avatar id={game.charId} />
+                    <span className="match-name">
+                      <b>{character(game.charId)}</b> {career(game.career)}
+                    </span>
+                    <time>{dateTime(game.beginTs).slice(-8)}</time>
+                    <span>#{game.codeId}</span>
+                    <span>{game.round} 轮</span>
+                  </button>
+                )
+              })}
+            </nav>
+          </aside>
+          <Match key={active.game.codeId} replay={active} />
+        </div>
+      )}
     </>
   )
 }

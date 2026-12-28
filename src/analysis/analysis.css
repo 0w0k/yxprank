@@ -1,0 +1,108 @@
+.bar .sections { display:flex; gap: 1.65rem; height:100%; }
+.bar .sections a { margin:0; color:var(--muted); border-block:3px solid transparent; }
+.bar .sections [aria-current] { color:var(--jade); border-bottom-color:currentColor; }
+.analysis { max-width: 1460px; padding: 1.7rem 3.5vw 3rem; }
+.report-head, .report-title, .profile, .rank-tools, .scope summary, .scope summary span, .rank-tools label {
+  display:flex; gap:1em; align-items:center;
+}
+.report-head { flex-wrap:wrap; }
+.report-head p { color:var(--muted); font-size:.92rem; margin-top:.4em; }
+.report-head .switch button { min-height:2.5em; }
+.scope { margin:1.25em 0; color:#44534f; font-size:.9em; }
+.scope summary { flex-wrap:wrap; padding:.88em 1.2em; border-radius:9px; background:#eef7f4; }
+.scope summary span { gap:.38em; }
+.scope summary span:first-child { font-weight:600; color:#135b4c; }
+.scope summary span:last-child { color:var(--jade); margin-left:auto; }
+.scope .bias { color:#885619; }
+.scope > div { padding: .85em 1em; line-height:1.9; }
+.scope[open] summary span:last-child svg:last-child { transform: rotate(180deg); }
+.report-title { padding:1em .4em; }
+.scroll-table { overflow-x:auto; }
+.analysis table { border-collapse:collapse; font-size:.94rem; width:100%; text-align:right; white-space:nowrap; }
+.analysis tr { border-bottom:1px solid #e3ebea; }
+.analysis tbody tr:hover { background:#f4faf8; }
+.analysis th, .analysis td { padding:.85em .9em; }
+.analysis th { background:#f5f8f7; color:#51615b; font-size:.93em; font-weight:500; }
+.analysis th:first-child, .analysis td:first-child { text-align:left; font-weight:600; }
+.overview tbody tr { cursor:pointer; }
+.overview th:nth-child(n+3) { text-align:left; }
+.overview td:nth-child(n+3):not(:last-child) { width:24%; padding-left:2em; }
+.overview th:nth-child(n+3):not(:last-child) { padding-left:2.2em; }
+.overview td:last-child { color:#7b8d88; width:2em; }
+.overview td:nth-child(n+3) button { width:100%; }
+.overview td button:hover { color:var(--jade); }
+.hero-link { font-weight:600; gap:.75em; }
+.hero-link .avatar { width:2.4em; }
+.highlight { width:100%; min-width:11em; display:grid; grid-template-columns:1fr auto; text-align:left; align-items:baseline; gap:.42em .8em; }
+.highlight > div { height:5px; background:#eef2f1; border-radius:3px; grid-column:span 2; }
+.highlight i { display:block; height:100%; background:#299575; border-radius:inherit; }
+.overview td:nth-child(4) i { background:#bf9052; }
+.overview td:nth-child(5) i { background:#557fb5; }
+.profile { padding:1.15rem 0 .7rem; flex-wrap:wrap; }
+.profile .avatar { width:3em; }
+.profile select { padding:.25em; border:0; background:white; font:inherit; font-size:1.3rem; font-weight:600; color:inherit; cursor:pointer; }
+.profile span:last-child { color:var(--muted); font-size:.9em; }
+.rank-tools { justify-content:space-between; margin:1em 0; }
+.rank-tools label { gap:.5em; border:var(--rule); border-radius:6px; padding:.42em .62em; font-size:.92em; }
+.rank-tools input { width:11em; }
+.compare-toggle { font-size:.88em; white-space:nowrap; color:var(--jade); }
+.rank-tools > small { margin-right:auto; }
+.comparison td:not(:first-child) { width:18%; }
+.comparison td:not(:first-child) small { display:block; font-size:.84em; margin-top:.25em; }
+.comparison td:nth-child(2) b { color:var(--jade); }
+.rank-table th button { margin-left:auto; gap:.25em; }
+.rank-table th button:hover, .rank-table th:not([aria-sort=none]) button { color:var(--jade); }
+.rank-table td:first-child small { font-size:.78em; margin-left:.65em; }
+.rate { display:block; background:linear-gradient(to left,#d5f0e6,#ebf8f3) left no-repeat; padding:.25em .4em; border-radius:4px; color:#0f6954; font-weight:600; }
+.rank-table td:nth-child(2) { width:20%; min-width:8.5em; }
+.rank-table td { padding-block:.62em; }
+.analysis .more { margin:1em auto; }
+.analysis .note { line-height:1.7; }
+@media(max-width:1100px){
+  .bar { gap:1.05rem; }
+  .bar .sections { gap:1rem; }
+  .report-head .switch { margin-left:0; }
+  .report-head > div:first-child { flex-basis:100%; }
+  .report-head .export { margin-left:auto; }
+  .analysis { padding-inline:var(--pad); }
+}
+@media(max-width:900px){
+  .bar .season, .bar .source { display:none; }
+  .bar .sections { margin-left:auto; }
+  .scope summary { gap:.5rem; }
+  .scope .bias { order:3; width:100%; }
+  .analysis .panel { padding-inline:.65em; }
+  .analysis th, .analysis td { padding-inline:.6em; }
+  .rank-table td:first-child, .rank-table th:first-child { position:sticky; left:0; background:#f8fbfa; }
+  .rank-table td:first-child small { display:block; margin:0; }
+  .report-title, .rank-tools { align-items:flex-start; flex-direction:column; gap:.5em; }
+  .rank-tools label, .rank-tools input { width:100%; }
+  .overview thead { display:none; }
+  .overview, .overview tbody { display:block; }
+  .overview tr { position:relative; display:grid; grid-template-columns:1fr auto; align-items:center; gap:.8em; padding:1.15em .25em; border-top:var(--rule); border-bottom:none; }
+  .overview td { padding:0; }
+  .overview td:nth-child(2) { margin-right:2em; color:var(--muted); }
+  .overview td:nth-child(2)::after { content:' 个视角'; }
+  .overview td:last-child { position:absolute; right:0; top:1.7em; }
+  .overview td:nth-child(n+3):not(:last-child) { width:auto; grid-column:span 2; display:flex; gap:.5em; padding:0; align-items:flex-start; }
+  .overview td:nth-child(n+3):not(:last-child)::before { color:var(--muted); min-width:5.3em; text-align:left; }
+  .overview td:nth-child(3)::before { content:'新增仙命'; }
+  .overview td:nth-child(4)::before { content:'百家选择'; }
+  .overview td:nth-child(5)::before { content:'末轮上场'; }
+  .highlight { white-space:normal; min-width:0; }
+}
+@media(max-width:580px){
+  .bar .sections { gap:.75rem; font-size:.92rem; }
+  .bar .export { margin-left:0; }
+  .report-head { gap:.75em .4em; }
+  .report-head .switch { flex:auto; }
+  .report-head .switch button { flex:auto; min-width:0; padding:.35em .45em; }
+  .report-head p, .scope { font-size:.85rem; }
+  .report-head .export { font-size:.8rem; padding-inline:.6em; }
+  .report-head .export svg { display:none; }
+  .scope summary { padding:.8em; }
+  .scope summary span:last-child { margin:0; }
+  .scope summary span:first-child { flex-basis:100%; }
+  .scope .bias { width:auto; }
+  .rank-table td:first-child { min-width:6em; white-space:normal; }
+}

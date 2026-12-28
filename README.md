@@ -1,6 +1,6 @@
 # 弈仙复盘
 
-React + TypeScript 单局浏览器。当前是固定的 10 局样本，合计 193 轮，没有跨局聚合。
+React + TypeScript 复盘浏览器。单局复盘保留最近 10 局，角色分析使用独立的三个版本聚合数据。
 
 ## 本地运行
 
@@ -15,6 +15,42 @@ npm run build
 
 构建完成可直接打开 `dist/index.html`。如有插图，请将 `dist/art/` 和页面放在一起。
 
+## 角色分析
+
+打开页面顶部「角色分析」或使用 `/#analysis`。点击角色可查全部持有仙命、百家之道策略与上场牌。三版本合计下的「版本对比」同时显示分子和分母。总览导出当前版本范围的全角色 CSV，详情只导出当前角色的三类明细。CSV 比率用 0 至 1 的小数保存。
+
+按 [固定数据集版本](data/source.json) 的 35 号目录，从 35090000 分桶扫描至 35429000，共 339 个已发布归档。首批 1.8.10 记录在 35104000 分桶，之前连续 14 桶的机制 10 数据均来自 1.8.9。取机制 10 中按数字比较最高的三个版本。保留 `beginRankScore > 4500`，包含切磋、练习和天梯，未按名次过滤。
+
+| 版本 | 分数达标文件 | 去重对局 | 有效主视角 | 第一名视角 | 对战轮次 |
+|---|---:|---:|---:|---:|---:|
+| 1.8.10 | 94,757 | 24,095 | 76,167 | 17,107 | 1,239,966 |
+| 1.8.11 | 97,137 | 22,670 | 88,342 | 16,321 | 1,429,428 |
+| 1.8.12 | 1,712 | 1,654 | 1,712 | 1,574 | 31,791 |
+| 合计 | 193,606 | 48,419 | 166,221 | 35,002 | 2,701,185 |
+
+排除 4,118 份空记录和 23,094 份不能逐轮确认主视角 UID 与角色的记录，合并 173 份同一对局码、同一主视角 UID 的重复文件。相同内容出现在多个名次文件时，保留名次编号最小的一份。每个视角只取自己的牌和选择，同局其他达标视角独立计入。由于归档缺失、排除规则、模式构成和版本收录差异，结果仅描述样本。1.8.12 的第一名视角占比达 91.9%，比较时要看分母。
+
+- 持有仙命来自每轮 `publicData.talents`，按原始 ID 统计。新增指首轮没有、该视角最后一轮仍持有。详情包括初始仙命。
+- 百家之道来自 `privateData.xianMoData.strategies`，同一选择轮取最后一条记录。选择率按选中次数除以提供次数，覆盖率按选中过的视角除以角色视角总数。没有策略名称的特殊项保留原始编号，旁列对应 NPC 名称。
+- 上场牌只取 `privateData.usedCards` 的已解锁位置，按基础 ID 合并等级。同一轮重复上场只增加张次。详情保留普通攻击。末轮以该视角最后一轮为准。轮胜率按出现的对战轮次计算。
+
+### 复现聚合
+
+页面直接使用 [聚合结果](data/analysis.json)。重新生成时需要 Python 3.11 和 curl，约 2.16 GB 归档与约 64 MB 中间数据保存在 Git 忽略的 `.cache/`。下列命令在仓库根目录运行。
+
+```powershell
+uv venv .cache/venv --python 3.11
+uv pip install --python .cache/venv/Scripts/python.exe -r scripts/requirements.txt
+.cache/venv/Scripts/python.exe scripts/download.py
+.cache/venv/Scripts/python.exe scripts/extract.py
+.cache/venv/Scripts/python.exe scripts/analysis.py
+.cache/venv/Scripts/python.exe scripts/test_analysis.py
+npm test
+npm run build
+```
+
+提取时按数据版本、赛季机制和分数阈值复用中间文件。修改提取逻辑后应使用新的缓存目录。只修改统计逻辑可从 `scripts/analysis.py` 开始。复核本次变更可用 `git diff feat/replay-viewer...HEAD -- scripts src tests README.md`。
+
 ## 如何看一局
 
 - 选择对局后，默认显示最后一轮。点命元或修为曲线、轮次编号或左右箭头切换。绿色表示主视角胜，红色表示负。
@@ -22,7 +58,7 @@ npm run build
 - 「仙命与机缘」保留双方的候选项和选中值。「双方属性」显示当轮数值与牌库计数。
 - 「原始数据」按整局或当前轮展开全部字段，也可搜字段名、路径和值。可试 `winerId`、`xianMoData` 或 `roundStats[11].p1`。数组索引从 0 开始。「导出 JSON」始终导出整局原文。
 
-## 数据范围
+## 单局复盘的数据范围
 
 [sharpobject/yxp_replays 数据集说明](https://huggingface.co/datasets/sharpobject/yxp_replays)介绍了归档和视角的关系。
 [固定版本的归档目录](https://huggingface.co/datasets/sharpobject/yxp_replays/tree/a61a8231738f96a0569da0e735ef9cfcd12b400a/archives/35)中，末两个分桶是 35429000 与 35428000。
