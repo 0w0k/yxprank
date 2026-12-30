@@ -2,7 +2,15 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight, LockKeyhole, Star } from 'lucide-react'
 import { Avatar } from './Avatar.tsx'
 import { cardArt, cardName, career, character, npc, realm, sect, strategy, talent } from './catalog.ts'
-import { cardInfo, slots, type Choice, type Player, type View } from './replay.ts'
+import {
+  cardInfo,
+  roundEvents,
+  slots,
+  type Choice,
+  type Player,
+  type RoundEvents,
+  type View,
+} from './replay.ts'
 
 function Card({ id, position }: { id: number | null; position: number }) {
   if (id === null)
@@ -115,10 +123,12 @@ function Picks({
   ))
 }
 
-function Decisions({ player }: { player: Player }) {
+function Decisions({ player, events, number }: { player: Player; events?: RoundEvents; number: number }) {
   const { publicData: p, privateData: hand } = player
-  const { strategies, suanNiSelectionData, npcDisplayDatas } = hand.xianMoData
-  const choice = hand.cardSelectionData
+  const special = hand.xianMoData
+  const visitors = events?.visitors ?? special.npcDisplayDatas.filter((v) => v.round <= number)
+  const suanNiSelectionData = events ? events.suanNi : special.suanNiSelectionData
+  const choice = events ? events.card : hand.cardSelectionData
   return (
     <>
       <h4>持有仙命</h4>
@@ -129,11 +139,11 @@ function Decisions({ player }: { player: Player }) {
           </span>
         ))}
       </div>
-      <h4>百家之道</h4>
+      <h4>{events ? '本轮百家之道' : '截至本轮的百家之道'}</h4>
       <p className="note">
-        {npcDisplayDatas.map((item) => `${roundLabel(item.round)} ${npc(item.id)}`).join(' · ')}
+        {visitors.map((item) => `${roundLabel(item.round)} ${npc(item.id)}`).join(' · ')}
       </p>
-      <Picks entries={strategies} label={strategy} />
+      <Picks entries={events?.strategies ?? special.strategies} label={strategy} />
       {suanNiSelectionData && (
         <>
           <h4>狻猊选择</h4>
@@ -141,9 +151,9 @@ function Decisions({ player }: { player: Player }) {
         </>
       )}
       <h4>仙命选择</h4>
-      <Picks entries={hand.talentSelectionDatas} label={talent} heading={realm} />
+      <Picks entries={events?.talents ?? hand.talentSelectionDatas} label={talent} heading={realm} />
       <h4>道韵选择</h4>
-      <Picks entries={hand.daoYunSelectionDatas} label={cardName} />
+      <Picks entries={events?.dao ?? hand.daoYunSelectionDatas} label={cardName} />
       {choice && (
         <>
           <h4>卡牌选择</h4>
@@ -199,6 +209,7 @@ function Attributes({ player }: { player: Player }) {
 
 interface Props {
   view: View
+  previous?: View
   hasNext: boolean
   onPrevious: () => void
   onNext: () => void
@@ -206,7 +217,7 @@ interface Props {
 
 const tabs = ['对战阵容', '仙命与机缘', '双方属性'] as const
 
-export function RoundDetail({ view, hasNext, onPrevious, onNext }: Props) {
+export function RoundDetail({ view, previous, hasNext, onPrevious, onNext }: Props) {
   const [tab, setTab] = useState<(typeof tabs)[number]>(tabs[0])
   const { round, self, opponent } = view
   const players = [self, opponent]
@@ -237,7 +248,7 @@ export function RoundDetail({ view, hasNext, onPrevious, onNext }: Props) {
         <>
           <p className="note">
             {tab === tabs[1]
-              ? '绿色标记为已选项，# 表示未解析的原始 ID。'
+              ? '主视角仅列本轮选择。对手仅有相遇时的快照，展示截至本轮的记录。绿色为已选项。'
               : `原始战斗差值　hpDelta  ${round.hpDelta}　·　lifeDamage  ${round.lifeDamage}`}
           </p>
           <div className="compare">
@@ -250,7 +261,15 @@ export function RoundDetail({ view, hasNext, onPrevious, onNext }: Props) {
                     {player === self ? '主视角' : '对手'} · {player.publicData.uid}
                   </small>
                 </h3>
-                {tab === tabs[1] ? <Decisions player={player} /> : <Attributes player={player} />}
+                {tab === tabs[1] ? (
+                  <Decisions
+                    player={player}
+                    number={round.round}
+                    events={player === self ? roundEvents(view, previous) : undefined}
+                  />
+                ) : (
+                  <Attributes player={player} />
+                )}
               </div>
             ))}
           </div>

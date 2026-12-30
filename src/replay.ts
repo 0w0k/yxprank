@@ -94,6 +94,36 @@ export function parseReplay(raw: string) {
 export type Replay = ReturnType<typeof parseReplay>
 export type View = ReturnType<typeof perspective>
 
+export function roundEvents({ self, round }: View, previous?: View) {
+  const { publicData: current, privateData: hand } = self
+  const before = previous?.self
+  const { strategies, npcDisplayDatas, suanNiSelectionData } = hand.xianMoData
+  const onRound = ({ id }: Choice) => id === round.round
+  const card = hand.cardSelectionData
+  const lastCard = before?.privateData.cardSelectionData
+  const previousLevel = before?.publicData.level ?? 0
+  const changed =
+    card &&
+    (card.selected !== lastCard?.selected || JSON.stringify(card.group) !== JSON.stringify(lastCard?.group))
+
+  return {
+    levels: Array.from({ length: current.level - previousLevel }, (_, i) => previousLevel + i + 1),
+    slots: before && hand.unlockGrids > before.privateData.unlockGrids ? hand.unlockGrids : undefined,
+    gained: current.talents.filter((id) => !before?.publicData.talents.includes(id)),
+    lost: before?.publicData.talents.filter((id) => !current.talents.includes(id)) ?? [],
+    talents: hand.talentSelectionDatas.filter(
+      (choice) => !before?.privateData.talentSelectionDatas.some(({ id }) => id === choice.id),
+    ),
+    visitors: npcDisplayDatas.filter((npc) => npc.round === round.round),
+    strategies: strategies.filter(onRound),
+    dao: hand.daoYunSelectionDatas.filter(onRound),
+    suanNi: suanNiSelectionData && onRound(suanNiSelectionData) ? suanNiSelectionData : undefined,
+    card: changed ? card : undefined,
+  }
+}
+
+export type RoundEvents = ReturnType<typeof roundEvents>
+
 const fixedLevels: Record<number, number> = names.fixedLevels
 
 export function cardInfo(id: number) {

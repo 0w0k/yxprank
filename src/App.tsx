@@ -87,7 +87,7 @@ function CopyCode({ code }: { code: number }) {
 
 function Match({ replay }: { replay: Replay }) {
   const { game, rounds } = replay
-  const [index, setIndex] = useState(rounds.length - 1)
+  const [index, setIndex] = useState(0)
   const [inspect, setInspect] = useState(false)
   const view = rounds[index]!
   return (
@@ -121,6 +121,7 @@ function Match({ replay }: { replay: Replay }) {
       <Trend replay={replay} selected={index} onSelect={setIndex} />
       <RoundDetail
         view={view}
+        previous={rounds[index - 1]}
         hasNext={index < rounds.length - 1}
         onPrevious={() => setIndex(index - 1)}
         onNext={() => setIndex(index + 1)}

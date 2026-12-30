@@ -1,11 +1,52 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cardInfo, dateTime, parseReplay, perspective, score, slots } from '../src/replay.ts'
+import { cardInfo, dateTime, parseReplay, perspective, roundEvents, score, slots } from '../src/replay.ts'
 
 const replays = readdirSync('data/replays')
   .map((name) => parseReplay(readFileSync(`data/replays/${name}`, 'utf8')))
   .sort((a, b) => b.game.beginTs - a.game.beginTs)
+
+test('event log separates scheduled rounds, realm choices and persistent snapshots', () => {
+  const { rounds } = replays[0]!
+  const events = rounds.map((view, i) => roundEvents(view, rounds[i - 1]))
+  assert.deepEqual(
+    events.flatMap((e) => e.visitors.map((v) => v.round)),
+    [1, 6, 12],
+  )
+  assert.deepEqual(
+    events[4]!.talents.map((t) => t.id),
+    [2, 3],
+  )
+  assert.deepEqual(events[4]!.levels, [2, 3])
+  assert.equal(events[5]!.slots, 8)
+  assert.deepEqual(events[5]!.talents, [])
+  assert.deepEqual(
+    events[5]!.strategies.map((s) => s.id),
+    [6],
+  )
+  assert.deepEqual(
+    events[3]!.dao.map((d) => d.selected),
+    [27],
+  )
+  assert.deepEqual(events[4]!.dao, [])
+  for (const replay of replays) {
+    const log = replay.rounds.map((view, i) => roundEvents(view, replay.rounds[i - 1]))
+    const hand = replay.rounds.at(-1)!.self.privateData
+    assert.deepEqual(
+      log.flatMap((e) => e.strategies),
+      hand.xianMoData.strategies,
+    )
+    assert.deepEqual(
+      log.flatMap((e) => e.dao),
+      hand.daoYunSelectionDatas,
+    )
+    assert.deepEqual(
+      log.flatMap((e) => e.talents),
+      hand.talentSelectionDatas,
+    )
+  }
+})
 
 test('snapshot contains ten distinct games from the current mechanism, newest first', () => {
   assert.deepEqual(
