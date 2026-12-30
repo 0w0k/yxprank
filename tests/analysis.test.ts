@@ -28,6 +28,7 @@ test('verified main views reconcile with the three version audits', () => {
     views += valid
     for (const hero of Object.values(heroes)) {
       rounds += hero.rounds
+      assert.equal(hero.placements[0], hero.samples)
       assert.equal(
         hero.samples,
         hero.placements.reduce((a, b) => a + b),
@@ -43,15 +44,15 @@ test('verified main views reconcile with the three version audits', () => {
       }
     }
   }
-  assert.deepEqual({ games, views, rounds }, { games: 48615, views: 166425, rounds: 2704980 })
+  assert.deepEqual({ games, views, rounds }, { games: 35190, views: 35190, rounds: 653881 })
 })
 
 test('Jian Kuang Liu Zhuan is counted once per offer, matching final selections', () => {
   assert.deepEqual(
     Object.values(versions).map((v) => v.heroes[1000001]!.strategies[31001]),
     [
-      [319, 67, 67],
-      [390, 193, 193],
+      [78, 9, 9],
+      [128, 84, 84],
       [10, 5, 5],
     ],
   )
@@ -94,9 +95,9 @@ test('rounds reconcile with every character and version, including late rounds',
       }
     }
   }
-  assert.equal(decisions, 492014)
+  assert.equal(decisions, 105380)
   const pooled = poolRounds(timelines, 2000005, '')
-  assert.equal(pooled[0]!.totals.views, 15710)
-  assert.equal(pooled[3]!.totals.dao, 15553)
+  assert.equal(pooled[0]!.totals.views, 3597)
+  assert.equal(pooled[3]!.totals.dao, 3592)
   assert.equal(pooled.at(-1)!.round, 25)
 })

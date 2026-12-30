@@ -23,8 +23,14 @@ interface Version {
   end: number
 }
 
-export const report: { revision: string; versions: Record<string, Version>; threshold: number; seasonMec: number } =
-  JSON.parse(raw)
+export const report: {
+  revision: string
+  versions: Record<string, Version>
+  threshold: number
+  seasonMec: number
+  battleRank: number
+} = JSON.parse(raw)
+if (report.battleRank !== 0) throw new Error('角色分析只接受第一名数据')
 
 function addCounts(target: number[], values: number[]) {
   values.forEach((value, i) => {

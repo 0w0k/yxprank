@@ -1,9 +1,10 @@
 import raw from '../../data/timeline.json?raw'
 import { cardName, character, npc, realm, strategy, talent } from '../catalog.ts'
-import { versionLabel } from './model.ts'
+import { report, versionLabel } from './model.ts'
 import { poolRounds, type Timelines } from './timeline.ts'
 
-const data: { versions: Timelines } = JSON.parse(raw)
+const data: { revision: string; battleRank: number; versions: Timelines } = JSON.parse(raw)
+if (data.battleRank !== 0 || data.revision !== report.revision) throw new Error('逐轮数据与第一名样本不一致')
 export const roundsFor = (hero: number, version: string) => poolRounds(data.versions, hero, version)
 export const strategyName = (id: number) => (id < 1000 ? `#${id} · ${npc(id)}` : strategy(id))
 
