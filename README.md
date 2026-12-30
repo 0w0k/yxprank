@@ -15,6 +15,13 @@ npm run build
 
 构建完成可直接打开 `dist/index.html`。如有插图，请将 `dist/art/` 和页面放在一起。
 
+## 逐轮事件
+
+- 单局复盘从第 1 轮开始。点选一行联动双方阵容、仙命与机缘、属性和原始 JSON。命元显示该轮 `lastRoundData.life` 和 `life`。对手只在相遇时可见，因此保留对手截至该轮的累计选择。
+- [角色分析](http://127.0.0.1:5193/#analysis) 默认打开主视角最多的角色。左侧显示每轮突破、百家之道和道韵的发生比例。点选轮次查看境界分布、仙命、机缘、上场牌及战果。每轮以该角色到达该轮的视角为分母，百家选项的选择率单独以提供次数为分母。切换版本会重新汇总计数。逐轮 CSV 包含当前角色所有轮次的明细。
+- 百家之道、狻猊和道韵按选择记录的 `id` 归轮，来访按 `npcDisplayDatas[].round`。仙命选择的 `id` 指境界，按该境界选择第一次出现的轮次统计。突破按境界变化计算，同轮连破在事件比例里只计一次，详情列出跨过的每个境界。
+- 本轮新增仙命指相对上一轮新出现的持有项。单局选牌按选项组或选择值变化显示。没有操作时间戳的事件只能定位到首次可见的快照，同轮内不推断先后顺序。
+
 ## 角色分析
 
 打开页面顶部「角色分析」或使用 `/#analysis`。点击角色可查全部持有仙命、百家之道策略与上场牌。三版本合计下的「版本对比」同时显示分子和分母。总览导出当前版本范围的全角色 CSV，详情只导出当前角色的三类明细。CSV 比率用 0 至 1 的小数保存。
@@ -36,7 +43,7 @@ npm run build
 
 ### 复现聚合
 
-页面直接使用 [聚合结果](data/analysis.json)。重新生成时需要 Python 3.11 和 curl，约 2.16 GB 归档与约 64 MB 中间数据保存在 Git 忽略的 `.cache/`。下列命令在仓库根目录运行。
+页面直接使用 [聚合结果](data/analysis.json) 和 [逐轮计数](data/timeline.json)。重新生成时需要 Python 3.11 和 curl，约 2.16 GB 归档与约 108 MB 中间数据保存在 Git 忽略的 `.cache/`。下列命令在仓库根目录运行。
 
 ```powershell
 uv venv .cache/venv --python 3.11
@@ -44,6 +51,7 @@ uv pip install --python .cache/venv/Scripts/python.exe -r scripts/requirements.t
 .cache/venv/Scripts/python.exe scripts/download.py
 .cache/venv/Scripts/python.exe scripts/extract.py
 .cache/venv/Scripts/python.exe scripts/analysis.py
+.cache/venv/Scripts/python.exe scripts/timeline.py
 .cache/venv/Scripts/python.exe scripts/test_analysis.py
 npm test
 npm run build

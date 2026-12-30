@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { ArrowLeft, ChevronDown, ChevronRight, CircleHelp, Download, Search } from 'lucide-react'
 import { Avatar } from '../Avatar.tsx'
-import { cardName, character, npc, strategy, talent } from '../catalog.ts'
+import { cardName, character, talent } from '../catalog.ts'
 import { dateTime } from '../replay.ts'
 import { Comparison } from './Comparison.tsx'
+import { Timeline } from './Timeline.tsx'
+import { timelineCsv, strategyName } from './timelineReport.ts'
 import {
   all,
   categories,
@@ -23,7 +25,7 @@ import './analysis.css'
 const labels = {
   cards: cardName,
   talents: talent,
-  strategies: (id: number) => (id < 1000 ? `#${id} · ${npc(id)}` : strategy(id)),
+  strategies: strategyName,
 }
 
 const help = {
@@ -89,7 +91,7 @@ function Highlight({ label, rate }: { label: string; rate: number }) {
 
 interface Selection {
   id: number
-  category: Category
+  category: Category | 'timeline'
 }
 interface HeroRow {
   id: number
@@ -122,7 +124,7 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
               const c = top(stats.cards, 1, true)
               const go = (category: Category) => open({ id, category })
               return (
-                <tr key={id} onClick={() => go('talents')}>
+                <tr key={id} onClick={() => open({ id, category: 'timeline' })}>
                   <td>
                     <button className="hero-link">
                       <Avatar id={id} />
@@ -173,7 +175,20 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
 }
 
 const isRate = (title: string) => title.endsWith('率')
-function exportCsv(heroes: HeroRow[], version: string) {
+function exportCsv(heroes: HeroRow[], version: string, timeline: boolean) {
+  const suffix = heroes.length === 1 ? character(heroes[0]!.id) : '全角色'
+  const rows = timeline ? timelineCsv(heroes[0]!.id, version) : rankingCsv(heroes, version)
+  const csv = rows
+    .map((row) => row.map((field) => '"' + field.replaceAll('"', '""') + '"').join(','))
+    .join('\r\n')
+  const a = document.createElement('a')
+  a.download = `弈仙-${versionLabel(version)}-${suffix}${timeline ? '-逐轮' : ''}.csv`
+  a.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+function rankingCsv(heroes: HeroRow[], version: string) {
   const metrics = [...new Set(Object.values(columns).flat())]
   const rows = [['版本', '角色', '主视角数', '类别', 'ID', '名称', ...metrics]]
   for (const { id, stats } of heroes) {
@@ -193,14 +208,7 @@ function exportCsv(heroes: HeroRow[], version: string) {
       }
     }
   }
-  const csv = rows
-    .map((row) => row.map((field) => '"' + field.replaceAll('"', '""') + '"').join(','))
-    .join('\r\n')
-  const a = document.createElement('a')
-  a.download = `弈仙-${versionLabel(version)}-${heroes.length === 1 ? character(heroes[0]!.id) : '全角色'}.csv`
-  a.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  return rows
 }
 
 function Ranking({ stats, category, heroId }: { stats: Hero; category: Category; heroId: number }) {
@@ -313,11 +321,14 @@ function Ranking({ stats, category, heroId }: { stats: Hero; category: Category;
 
 export function Analysis() {
   const [version, setVersion] = useState('')
-  const [selected, setSelected] = useState<Selection>()
   const data = version ? report.versions[version]! : all
   const heroes = Object.entries(data.heroes)
     .map(([id, stats]) => ({ id: Number(id), stats }))
     .sort((a, b) => b.stats.samples - a.stats.samples)
+  const [selected, setSelected] = useState<Selection | undefined>(() => ({
+    id: heroes[0]!.id,
+    category: 'timeline',
+  }))
   const stats = selected && data.heroes[selected.id]
   function open(next?: Selection) {
     setSelected(next)
@@ -342,10 +353,16 @@ export function Analysis() {
         </div>
         <button
           className="outline export"
-          onClick={() => exportCsv(selected ? heroes.filter((h) => h.id === selected.id) : heroes, version)}
+          onClick={() =>
+            exportCsv(
+              selected ? heroes.filter((h) => h.id === selected.id) : heroes,
+              version,
+              selected?.category === 'timeline',
+            )
+          }
         >
           <Download />
-          导出 CSV
+          {selected?.category === 'timeline' ? '逐轮 CSV' : '导出 CSV'}
         </button>
       </div>
       <Scope data={data} />
@@ -354,7 +371,7 @@ export function Analysis() {
           <div className="profile">
             <button className="outline" onClick={() => open()}>
               <ArrowLeft />
-              总览
+              角色总览
             </button>
             <Avatar id={selected.id} />
             <select
@@ -374,6 +391,12 @@ export function Analysis() {
             </span>
           </div>
           <div className="tabs">
+            <button
+              aria-pressed={selected.category === 'timeline'}
+              onClick={() => setSelected({ ...selected, category: 'timeline' })}
+            >
+              逐轮事件
+            </button>
             {(Object.keys(categories) as Category[]).map((key) => (
               <button
                 key={key}
@@ -384,12 +407,16 @@ export function Analysis() {
               </button>
             ))}
           </div>
-          <Ranking
-            key={selected.category + version}
-            stats={stats}
-            heroId={selected.id}
-            category={selected.category}
-          />
+          {selected.category === 'timeline' ? (
+            <Timeline hero={selected.id} version={version} />
+          ) : (
+            <Ranking
+              key={selected.category + version}
+              stats={stats}
+              heroId={selected.id}
+              category={selected.category}
+            />
+          )}
         </section>
       ) : (
         <Overview heroes={heroes} open={open} />

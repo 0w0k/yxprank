@@ -1,0 +1,216 @@
+import { useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight, Swords, Sprout, ScrollText, Layers3 } from 'lucide-react'
+import { roundsFor, strategyName } from './timelineReport.ts'
+import { cardName, realm, talent } from '../catalog.ts'
+import { format, percent } from './model.ts'
+import { type RoundStats } from './timeline.ts'
+import './timeline.css'
+
+function rateLabel(rate: number) {
+  if (rate > 0 && rate < 0.001) return '<0.1%'
+  if (rate < 1 && rate > 0.999) return '>99.9%'
+  return percent(rate)
+}
+
+const ranked = (counts: Record<number, number>) =>
+  Object.keys(counts)
+    .map(Number)
+    .sort((a, b) => counts[b]! - counts[a]!)
+
+function Breakdown({
+  title,
+  counts,
+  label,
+  total,
+  offers,
+  gained,
+}: {
+  title: string
+  counts: Record<number, number>
+  label: (id: number) => string
+  total: number
+  offers?: Record<number, number>
+  gained?: Record<number, number>
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const ids = ranked(counts)
+  if (offers) ids.push(...ranked(offers).filter((id) => !(id in counts)))
+  if (!ids.length) return null
+  return (
+    <div className="breakdown">
+      <div className="break-title">
+        <strong>{title}</strong>
+        <small>
+          {offers ? '选中 / 提供 · 选择率' : gained ? '本轮新增 · 持有数 · 持有率' : '视角数 · 占本轮'}
+        </small>
+      </div>
+      <div className={expanded ? 'break-items expanded' : 'break-items'}>
+        {ids.slice(0, expanded ? ids.length : 4).map((id) => {
+          const count = counts[id] ?? 0
+          const base = offers?.[id] ?? total
+          const rate = count / base
+          return (
+            <div className="break-row" key={id} title={`ID ${id} · ${format(count)} / ${format(base)}`}>
+              <span>{label(id)}</span>
+              {gained && <small>+{format(gained[id] ?? 0)}</small>}
+              <span>
+                {format(count)}
+                {offers && ' / ' + format(base)}
+              </span>
+              <b style={{ backgroundSize: percent(rate) + ' 100%' }}>{rateLabel(rate)}</b>
+            </div>
+          )
+        })}
+      </div>
+      {ids.length > 4 && (
+        <button onClick={() => setExpanded(!expanded)}>
+          {expanded ? '收起' : `全部 ${ids.length} 项`} <ChevronRight size={14} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Events({ stats, round }: { stats: RoundStats; round: number }) {
+  const { totals, breakthroughs, realms, held, gained, picks, strategies, offers, dao, cards } = stats
+  const { views, wins, exp, life } = totals
+  return (
+    <div className="round-events">
+      <h3>
+        <Sprout />
+        境界与仙命 <small>平均修为 {(exp / views).toFixed(1)}</small>
+      </h3>
+      <div className="realms">
+        {ranked(realms).map((id) => (
+          <span key={id}>
+            {realm(id)} {rateLabel(realms[id]! / views)}
+          </span>
+        ))}
+      </div>
+      <div className="break-grid">
+        <Breakdown title="本轮突破" counts={breakthroughs} label={realm} total={views} />
+        <Breakdown title="仙命选择" counts={picks} label={talent} total={views} />
+        <Breakdown
+          title="持有仙命"
+          counts={held}
+          label={talent}
+          total={views}
+          gained={round > 1 ? gained : undefined}
+        />
+      </div>
+      {(totals.strategies > 0 || totals.dao > 0) && (
+        <>
+          <h3>
+            <ScrollText />
+            本轮机缘
+          </h3>
+          <div className="break-grid">
+            <Breakdown
+              title={`百家之道 · ${format(totals.strategies)} 次`}
+              counts={strategies}
+              label={strategyName}
+              total={views}
+              offers={offers}
+            />
+            <Breakdown
+              title={`道韵选择 · ${format(totals.dao)} 次`}
+              counts={dao}
+              label={cardName}
+              total={views}
+            />
+          </div>
+        </>
+      )}
+      <h3>
+        <Layers3 />
+        对战阵容
+      </h3>
+      <Breakdown title="上场牌" counts={cards} label={cardName} total={views} />
+      <h3>
+        <Swords />
+        战果 <small>平均剩余命元 {(life / views).toFixed(1)}</small>
+      </h3>
+      <div className="result-bar">
+        <span>胜 {format(wins)}</span>
+        <div>
+          <div style={{ width: percent(wins / views) }} />
+        </div>
+        <span>未胜 {format(views - wins)}</span>
+      </div>
+    </div>
+  )
+}
+
+function Frequency({ value, views }: { value: number; views: number }) {
+  return value ? (
+    <span className="frequency" title={`${format(value)} / ${format(views)}`}>
+      <i style={{ opacity: 0.09 + (0.44 * value) / views }} />
+      {rateLabel(value / views)}
+    </span>
+  ) : (
+    <span className="absent">—</span>
+  )
+}
+
+export function Timeline({ hero, version }: { hero: number; version: string }) {
+  const rounds = useMemo(() => roundsFor(hero, version), [hero, version])
+  const [selected, setSelected] = useState(1)
+  const current = rounds[Math.min(rounds.length, selected) - 1]!
+  const { round, totals } = current
+  const change = (number: number) => {
+    setSelected(number)
+    document.getElementById('round-' + number)?.scrollIntoView({ block: 'nearest' })
+  }
+
+  return (
+    <div className="lifecycle">
+      <div className="round-index">
+        <h3>
+          对局进程 <small>共 {rounds.length} 轮 · 各事件发生比例</small>
+        </h3>
+        <div className="round-labels">
+          <span>轮次</span>
+          <span>突破</span>
+          <span>百家之道</span>
+          <span>道韵</span>
+        </div>
+        <div className="round-list">
+          {rounds.map(({ round: n, totals: t }) => (
+            <button key={n} id={`round-${n}`} aria-pressed={round === n} onClick={() => setSelected(n)}>
+              <strong>第 {n} 轮</strong>
+              <Frequency value={t.advanced} views={t.views} />
+              <Frequency value={t.strategies} views={t.views} />
+              <Frequency value={t.dao} views={t.views} />
+            </button>
+          ))}
+        </div>
+        <p>每轮以到达该轮的主视角为分母。突破多境仍计一个视角，仙命选择按首次记录的轮次统计。</p>
+      </div>
+      <div className="round-body">
+        <div className="round-title">
+          <h2 aria-live="polite">第 {round} 轮</h2>
+          <span>
+            {format(totals.views)} 个视角 · 轮胜率 {rateLabel(totals.wins / totals.views)}
+          </span>
+          <button
+            className="outline"
+            aria-label="上一轮"
+            disabled={round === 1}
+            onClick={() => change(round - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            className="outline"
+            aria-label="下一轮"
+            disabled={round === rounds.length}
+            onClick={() => change(round + 1)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+        <Events key={hero + version + '-' + round} stats={current} round={round} />
+      </div>
+    </div>
+  )
+}
