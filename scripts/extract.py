@@ -13,7 +13,7 @@ from download import CACHE, REVISION
 
 SEASON = 10
 MIN_SCORE = 4500
-OUTPUT = Path('.cache/views') / f'{REVISION[:12]}-{SEASON}-{MIN_SCORE}'
+OUTPUT = Path('.cache/views') / f'{REVISION[:12]}-{SEASON}-{MIN_SCORE}-v2'
 
 
 class Header(msgspec.Struct):
@@ -39,6 +39,7 @@ def reduce_view(game, placement):
     uid = game['uid']
     hero = game['charId']
     rounds = []
+    progress = []
     error = None
     for r in game['roundStats']:
         players = [r[key] for key in ('p1', 'p2') if r[key]['publicData']['uid'] == uid]
@@ -51,11 +52,16 @@ def reduce_view(game, placement):
         strategies = hand.get('xianMoData', {}).get('strategies', [])
         rounds.append([r['round'], r.get('winerId') == uid, player['publicData']['talents'],
                        board, strategies])
+        public = player['publicData']
+        progress.append(dict(level=public['level'], exp=public['exp'], life=public['life'],
+                             talents=hand.get('talentSelectionDatas', []),
+                             dao=hand.get('daoYunSelectionDatas', [])))
     if not game['roundStats']:
         error = 'empty'
     return dict(code=game['codeId'], placement=placement, uid=uid, hero=hero,
                 version=game['version'], score=game['beginRankScore'], mode=game['gameMode'],
-                start=game['beginTs'], error=error, rounds=[] if error else rounds)
+                start=game['beginTs'], error=error, rounds=[] if error else rounds,
+                progress=[] if error else progress)
 
 
 def extract(entry):

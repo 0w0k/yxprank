@@ -1,8 +1,9 @@
 import unittest
 
-from collections import Counter
+from collections import Counter, defaultdict
 from analysis import add_view, group, unique_views
 from extract import Header, qualifies, reduce_view
+from timeline import add_timeline, round_stats
 
 
 class AnalysisTest(unittest.TestCase):
@@ -27,7 +28,7 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(stats['strategies'][1002], [1, 1, 1])
 
     def test_identity_and_locks(self):
-        main = dict(publicData=dict(uid='A', characterId=1, talents=[10]),
+        main = dict(publicData=dict(uid='A', characterId=1, talents=[10], level=1, exp=1, life=100),
                     privateData=dict(usedCards=[7, 0, 0], unlockGrids=2))
         other = dict(publicData=dict(uid='B', characterId=2))
         game = dict(uid='A', charId=1, version='1', codeId=1, beginRankScore=4501,
@@ -44,6 +45,26 @@ class AnalysisTest(unittest.TestCase):
         views = list(unique_views([a, b, dict(a, placement=3)], audit))
         self.assertEqual(views, [a, b])
         self.assertEqual(audit['duplicates'], 1)
+
+    def test_round_positions_and_persistent_decisions(self):
+        rows = defaultdict(round_stats)
+        pick = dict(id=1, pendings=[20, 21], selected=20)
+        opening = dict(level=1, exp=1, life=100, talents=[], dao=[])
+        advanced = dict(opening, level=3, talents=[dict(id=2, selected=41), dict(id=3, selected=42)],
+                        dao=[dict(id=2, selected=27)])
+        add_timeline(rows, dict(rounds=[
+            [1, True, [40], [0], [pick]],
+            [2, False, [40, 41, 42], [1000001, 1010001], [pick]],
+            [3, True, [40, 41, 42], [0], [pick]],
+        ], progress=[opening, advanced, advanced]))
+        self.assertEqual(rows[1]['strategies'], {20: 1})
+        self.assertEqual(rows[2]['strategies'], {})
+        self.assertEqual(rows[2]['totals']['advanced'], 1)
+        self.assertEqual(rows[2]['breakthroughs'], {2: 1, 3: 1})
+        self.assertEqual(rows[2]['picks'], {41: 1, 42: 1})
+        self.assertEqual(rows[2]['cards'], {1000001: 1})
+        self.assertEqual(rows[2]['dao'], {27: 1})
+        self.assertFalse(rows[3]['picks'] or rows[3]['gained'] or rows[3]['dao'])
 
 
 if __name__ == '__main__':
