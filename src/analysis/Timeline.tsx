@@ -4,6 +4,9 @@ import { roundsFor, strategyName } from './timelineReport.ts'
 import { cardName, realm, talent } from '../catalog.ts'
 import { format, percent } from './model.ts'
 import { type RoundStats } from './timeline.ts'
+import { GameIcon } from '../GameIcon.tsx'
+import { Decks } from './Decks.tsx'
+import type { Category } from './model.ts'
 import './timeline.css'
 
 function rateLabel(rate: number) {
@@ -24,6 +27,7 @@ function Breakdown({
   total,
   offers,
   gained,
+  kind,
 }: {
   title: string
   counts: Record<number, number>
@@ -31,6 +35,7 @@ function Breakdown({
   total: number
   offers?: Record<number, number>
   gained?: Record<number, number>
+  kind?: Category
 }) {
   const [expanded, setExpanded] = useState(false)
   const ids = ranked(counts)
@@ -51,7 +56,10 @@ function Breakdown({
           const rate = count / base
           return (
             <div className="break-row" key={id} title={`ID ${id} · ${format(count)} / ${format(base)}`}>
-              <span>{label(id)}</span>
+              <span>
+                {kind && <GameIcon kind={kind} id={id} />}
+                {label(id)}
+              </span>
               {gained && <small>+{format(gained[id] ?? 0)}</small>}
               <span>
                 {format(count)}
@@ -72,8 +80,8 @@ function Breakdown({
 }
 
 function Events({ stats, round }: { stats: RoundStats; round: number }) {
-  const { totals, breakthroughs, realms, held, gained, picks, strategies, offers, dao, cards } = stats
-  const { views, wins, exp, life } = totals
+  const { totals, breakthroughs, realms, held, gained, picks, strategies, offers, dao } = stats
+  const { views, exp } = totals
   return (
     <div className="round-events">
       <h3>
@@ -89,9 +97,10 @@ function Events({ stats, round }: { stats: RoundStats; round: number }) {
       </div>
       <div className="break-grid">
         <Breakdown title="本轮突破" counts={breakthroughs} label={realm} total={views} />
-        <Breakdown title="仙命选择" counts={picks} label={talent} total={views} />
+        <Breakdown kind="talents" title="仙命选择" counts={picks} label={talent} total={views} />
         <Breakdown
           title="持有仙命"
+          kind="talents"
           counts={held}
           label={talent}
           total={views}
@@ -108,6 +117,7 @@ function Events({ stats, round }: { stats: RoundStats; round: number }) {
             <Breakdown
               title={`百家之道 · ${format(totals.strategies)} 次`}
               counts={strategies}
+              kind="strategies"
               label={strategyName}
               total={views}
               offers={offers}
@@ -115,17 +125,42 @@ function Events({ stats, round }: { stats: RoundStats; round: number }) {
             <Breakdown
               title={`道韵选择 · ${format(totals.dao)} 次`}
               counts={dao}
+              kind="cards"
               label={cardName}
               total={views}
             />
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+function Battle({
+  hero,
+  version,
+  stats,
+}: {
+  hero: number
+  version: string
+  stats: RoundStats & { round: number }
+}) {
+  const { views, wins, life } = stats.totals
+  return (
+    <div className="round-events">
       <h3>
         <Layers3 />
         对战阵容
       </h3>
-      <Breakdown title="上场牌" counts={cards} label={cardName} total={views} />
+      <Decks key={hero} hero={hero} version={version} round={stats.round} views={views} />
+      <Breakdown
+        key={hero + version + stats.round}
+        kind="cards"
+        title="上场牌"
+        counts={stats.cards}
+        label={cardName}
+        total={views}
+      />
       <h3>
         <Swords />
         战果 <small>平均剩余命元 {(life / views).toFixed(1)}</small>
@@ -155,6 +190,7 @@ function Frequency({ value, views }: { value: number; views: number }) {
 export function Timeline({ hero, version }: { hero: number; version: string }) {
   const rounds = useMemo(() => roundsFor(hero, version), [hero, version])
   const [selected, setSelected] = useState(1)
+  const [decksOnly, setDecksOnly] = useState(false)
   const current = rounds[Math.min(rounds.length, selected) - 1]!
   const { round, totals } = current
   const change = (number: number) => {
@@ -192,6 +228,10 @@ export function Timeline({ hero, version }: { hero: number; version: string }) {
           <span>
             {format(totals.views)} 个视角 · 轮胜率 {rateLabel(totals.wins / totals.views)}
           </span>
+          <button className="deck-toggle" aria-pressed={decksOnly} onClick={() => setDecksOnly(!decksOnly)}>
+            <Layers3 />
+            {decksOnly ? '显示全部事件' : '只看卡组'}
+          </button>
           <button
             className="outline"
             aria-label="上一轮"
@@ -209,7 +249,8 @@ export function Timeline({ hero, version }: { hero: number; version: string }) {
             <ChevronRight />
           </button>
         </div>
-        <Events key={hero + version + '-' + round} stats={current} round={round} />
+        {!decksOnly && <Events key={hero + version + '-' + round} stats={current} round={round} />}
+        <Battle hero={hero} version={version} stats={current} />
       </div>
     </div>
   )

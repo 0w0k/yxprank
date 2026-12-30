@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { GameIcon } from '../GameIcon.tsx'
 import { ArrowDownUp } from 'lucide-react'
 import { all, columns, format, percent, report, versionLabel, versions, type Category } from './model.ts'
 
@@ -51,6 +52,7 @@ export function Comparison({ heroId, category, items }: Props) {
           {rows.map((row) => (
             <tr key={row.id}>
               <td>
+                <GameIcon kind={category} id={row.id} />
                 {row.label}
                 <small>#{row.id}</small>
               </td>

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ArrowLeft, ChevronDown, ChevronRight, CircleHelp, Download, Search } from 'lucide-react'
 import { Avatar } from '../Avatar.tsx'
+import { GameIcon } from '../GameIcon.tsx'
+import { saveCsv } from './csv.ts'
 import { cardName, character, talent } from '../catalog.ts'
 import { dateTime } from '../replay.ts'
 import { Comparison } from './Comparison.tsx'
@@ -39,20 +41,19 @@ function auditSummary(data: typeof all) {
   const heroes = Object.values(data.heroes)
   const samples = heroes.reduce((n, h) => n + h.samples, 0)
   const rounds = heroes.reduce((n, h) => n + h.rounds, 0)
-  const first = heroes.reduce((n, h) => n + h.placements[0]!, 0)
-  return { samples, rounds, first }
+  return { samples, rounds }
 }
 
 function Scope({ data }: { data: typeof all }) {
   const { audit, modes } = data
-  const { samples, rounds, first } = auditSummary(data)
+  const { samples, rounds } = auditSummary(data)
   return (
     <details className="scope">
       <summary>
         <span>
-          {format(audit.games!)} 局 · {format(samples)} 个主视角 · {format(rounds)} 轮
+          仅第一名视角 · {format(samples)} 局 · {format(rounds)} 轮
         </span>
-        <span className="bias">第一名视角占 {percent(first / samples)}，样本存在名次偏差</span>
+        <span className="bias">包含第一名玩家输掉的轮次</span>
         <span>
           <CircleHelp size={16} />
           统计口径
@@ -70,17 +71,21 @@ function Scope({ data }: { data: typeof all }) {
           {format(audit.duplicates ?? 0)} 份。
         </p>
         <p>
-          每局每个可核对的主视角只计一次，同桌不同玩家可分别计入。末轮指该玩家最后一轮。轮胜率仅表示持有或上场时赢下的轮次占比，受角色、轮次和归档覆盖影响，不能推断强度或全服胜率。
+          只提取归档中 p0 且 battleRank = 0 的主视角，按 UID
+          核对每轮身份。轮胜率只描述最终第一名玩家在样本中的表现，不能推断全服胜率。
         </p>
       </div>
     </details>
   )
 }
 
-function Highlight({ label, rate }: { label: string; rate: number }) {
+function Highlight({ kind, id, rate }: { kind: Category; id: number; rate: number }) {
   return (
     <div className="highlight">
-      <span>{label}</span>
+      <span>
+        <GameIcon kind={kind} id={id} />
+        {labels[kind](id)}
+      </span>
       <small>{percent(rate)}</small>
       <div>
         <i style={{ width: percent(rate) }} />
@@ -133,7 +138,7 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
                   </td>
                   <td>{format(stats.samples)}</td>
                   <td>
-                    <Highlight label={talent(t)} rate={stats.talents[t]![4]! / stats.samples} />
+                    <Highlight kind="talents" id={t} rate={stats.talents[t]![4]! / stats.samples} />
                   </td>
                   <td>
                     <button
@@ -143,7 +148,8 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
                       }}
                     >
                       <Highlight
-                        label={labels.strategies(s)}
+                        kind="strategies"
+                        id={s}
                         rate={stats.strategies[s]![1]! / stats.strategies[s]![0]!}
                       />
                     </button>
@@ -155,7 +161,7 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
                         go('cards')
                       }}
                     >
-                      <Highlight label={cardName(c)} rate={stats.cards[c]![1]! / stats.samples} />
+                      <Highlight kind="cards" id={c} rate={stats.cards[c]![1]! / stats.samples} />
                     </button>
                   </td>
                   <td>
@@ -178,14 +184,7 @@ const isRate = (title: string) => title.endsWith('率')
 function exportCsv(heroes: HeroRow[], version: string, timeline: boolean) {
   const suffix = heroes.length === 1 ? character(heroes[0]!.id) : '全角色'
   const rows = timeline ? timelineCsv(heroes[0]!.id, version) : rankingCsv(heroes, version)
-  const csv = rows
-    .map((row) => row.map((field) => '"' + field.replaceAll('"', '""') + '"').join(','))
-    .join('\r\n')
-  const a = document.createElement('a')
-  a.download = `弈仙-${versionLabel(version)}-${suffix}${timeline ? '-逐轮' : ''}.csv`
-  a.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  saveCsv(`${versionLabel(version)}-${suffix}${timeline ? '-逐轮' : ''}`, rows)
 }
 
 function rankingCsv(heroes: HeroRow[], version: string) {
@@ -287,6 +286,7 @@ function Ranking({ stats, category, heroId }: { stats: Hero; category: Category;
               {rows.slice(0, limit).map(({ id, label, data }) => (
                 <tr key={id}>
                   <td>
+                    <GameIcon kind={category} id={id} />
                     {label}
                     <small>#{id}</small>
                   </td>
