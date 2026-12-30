@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { ListOrdered, TrendingUp, Trophy } from 'lucide-react'
 import { EventLog } from './EventLog.tsx'
 import { Avatar } from './Avatar.tsx'
+import { GameIcon } from './GameIcon.tsx'
 import { character, career, sect } from './catalog.ts'
 import { score, type Replay } from './replay.ts'
 
@@ -21,7 +22,8 @@ function Summary({ game, rounds }: Replay) {
       <Avatar id={game.charId} />
       <strong>{character(game.charId)}</strong>
       <span>
-        · {sect(rounds[0]!.self.publicData.sect)} · {career(game.career)}
+        · {sect(rounds[0]!.self.publicData.sect)} · <GameIcon kind="career" id={game.career} />
+        {career(game.career)}
       </span>
       <span className="place">
         <Trophy size={21} />

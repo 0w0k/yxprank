@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, LockKeyhole, Star } from 'lucide-react'
 import { Avatar } from './Avatar.tsx'
+import { GameIcon } from './GameIcon.tsx'
+import type { IconKind } from './catalog.ts'
 import { cardArt, cardName, career, character, npc, realm, sect, strategy, talent } from './catalog.ts'
 import {
   cardInfo,
@@ -24,9 +26,9 @@ function Card({ id, position }: { id: number | null; position: number }) {
     )
 
   const { level, realmId } = cardInfo(id)
-  const { src, related } = cardArt(id)
+  const { src, note } = cardArt(id)
   const name = cardName(id)
-  const title = `第 ${position} 位 · ${name} · ${level} 级 · ID ${id}${related ? ' · 同系牌插图' : ''}`
+  const title = `第 ${position} 位 · ${name} · ${level} 级 · ID ${id}${note ? ' · ' + note : ''}`
   return (
     <div className="slot" title={title} tabIndex={0} aria-label={title}>
       <div className="picture">
@@ -76,6 +78,7 @@ function Lineup({ player, view }: { player: Player; view: View }) {
                 const { level, realmId } = cardInfo(id)
                 return (
                   <span key={i} title={`ID ${id}`}>
+                    <GameIcon kind="cards" id={id} />
                     {cardName(id)}
                     <sup>
                       {realmId && realm(realmId)}
@@ -96,10 +99,12 @@ const roundLabel = (id: number) => `第 ${id} 轮`
 
 function Picks({
   entries,
+  kind,
   label,
   heading = roundLabel,
 }: {
   entries: Choice[]
+  kind: IconKind
   label: Label
   heading?: Label
 }) {
@@ -110,11 +115,13 @@ function Picks({
       <div>
         {pendings.map((item, j) => (
           <span key={j} title={`ID ${item}`} className={item === selected ? 'picked' : undefined}>
+            <GameIcon kind={kind} id={item} />
             {label(item)}
           </span>
         ))}
         {!pendings.includes(selected) && (
           <span className="picked" title={`独立记录的选中值 · ID ${selected}`}>
+            <GameIcon kind={kind} id={selected} />
             已选 {label(selected)}
           </span>
         )}
@@ -135,29 +142,41 @@ function Decisions({ player, events, number }: { player: Player; events?: RoundE
       <div className="talents">
         {p.talents.map((id, i) => (
           <span key={i} title={`ID ${id}`}>
+            <GameIcon kind="talents" id={id} />
             {talent(id)}
           </span>
         ))}
       </div>
       <h4>{events ? '本轮百家之道' : '截至本轮的百家之道'}</h4>
       <p className="note">
-        {visitors.map((item) => `${roundLabel(item.round)} ${npc(item.id)}`).join(' · ')}
+        {visitors.map((item) => (
+          <span key={item.round}>
+            <GameIcon kind="npc" id={item.id} />
+            {roundLabel(item.round)} {npc(item.id)}{' '}
+          </span>
+        ))}
       </p>
-      <Picks entries={events?.strategies ?? special.strategies} label={strategy} />
+      <Picks kind="strategies" entries={events?.strategies ?? special.strategies} label={strategy} />
       {suanNiSelectionData && (
         <>
           <h4>狻猊选择</h4>
-          <Picks entries={[suanNiSelectionData]} label={strategy} />
+          <Picks kind="strategies" entries={[suanNiSelectionData]} label={strategy} />
         </>
       )}
       <h4>仙命选择</h4>
-      <Picks entries={events?.talents ?? hand.talentSelectionDatas} label={talent} heading={realm} />
+      <Picks
+        kind="talents"
+        entries={events?.talents ?? hand.talentSelectionDatas}
+        label={talent}
+        heading={realm}
+      />
       <h4>道韵选择</h4>
-      <Picks entries={events?.dao ?? hand.daoYunSelectionDatas} label={cardName} />
+      <Picks kind="cards" entries={events?.dao ?? hand.daoYunSelectionDatas} label={cardName} />
       {choice && (
         <>
           <h4>卡牌选择</h4>
           <Picks
+            kind="cards"
             entries={[{ id: 0, pendings: choice.group.cardIds, selected: choice.selected }]}
             label={cardName}
             heading={() => '选牌'}
@@ -198,7 +217,10 @@ function Attributes({ player }: { player: Player }) {
       <dl>
         {Object.entries(hand.deckCardCount).map(([id, count]) => (
           <div key={id} title={`ID ${id}`}>
-            <dt>{cardName(Number(id))}</dt>
+            <dt>
+              <GameIcon kind="cards" id={Number(id)} />
+              {cardName(Number(id))}
+            </dt>
             <dd>{count}</dd>
           </div>
         ))}
