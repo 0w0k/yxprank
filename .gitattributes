@@ -3,3 +3,4 @@ data/replays/*.json -text linguist-generated=true
 data/names.json linguist-generated=true
 data/analysis.json linguist-generated=true
 data/timeline.json linguist-generated=true
+data/boards.json linguist-generated=true
