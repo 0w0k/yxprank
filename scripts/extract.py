@@ -13,11 +13,12 @@ from download import CACHE, REVISION
 
 SEASON = 10
 MIN_SCORE = 4500
-OUTPUT = Path('.cache/views') / f'{REVISION[:12]}-{SEASON}-{MIN_SCORE}-v2'
+OUTPUT = Path('.cache/views') / f'{REVISION[:12]}-{SEASON}-{MIN_SCORE}-p0'
 
 
 class Header(msgspec.Struct):
     codeId: int
+    battleRank: int | None = None
     version: str = ''
     seasonMec: int = 0
     beginRankScore: int | None = None
@@ -31,7 +32,8 @@ header = msgspec.json.Decoder(Envelope)
 
 
 def qualifies(info):
-    return info.seasonMec == SEASON and info.beginRankScore is not None and info.beginRankScore > MIN_SCORE
+    return (info.seasonMec == SEASON and info.battleRank == 0
+            and info.beginRankScore is not None and info.beginRankScore > MIN_SCORE)
 
 
 def reduce_view(game, placement):
@@ -77,11 +79,11 @@ def extract(entry):
     with path.open('rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as stream:
         with tarfile.open(fileobj=stream, mode='r|', bufsize=262144) as archive:
             for entry in archive:
-                if not entry.name.endswith('.json'):
+                if not entry.name.endswith('_p0.json'):
                     continue
                 raw = archive.extractfile(entry).read()
                 info = header.decode(raw).data
-                if info.seasonMec != SEASON:
+                if info.seasonMec != SEASON or info.battleRank != 0:
                     continue
                 counts[info.version] += 1
                 if info.beginRankScore is None:

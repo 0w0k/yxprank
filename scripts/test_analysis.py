@@ -9,14 +9,16 @@ from timeline import add_timeline, round_stats
 class AnalysisTest(unittest.TestCase):
     def test_strict_threshold_and_season(self):
         for score in (None, 0, 4500):
-            self.assertFalse(qualifies(Header(1, seasonMec=10, beginRankScore=score)))
-        self.assertFalse(qualifies(Header(1, seasonMec=9, beginRankScore=5200)))
-        self.assertTrue(qualifies(Header(1, seasonMec=10, beginRankScore=4501)))
+            self.assertFalse(qualifies(Header(1, battleRank=0, seasonMec=10, beginRankScore=score)))
+        self.assertFalse(qualifies(Header(1, battleRank=0, seasonMec=9, beginRankScore=5200)))
+        for rank in (None, 1, 7):
+            self.assertFalse(qualifies(Header(1, battleRank=rank, seasonMec=10, beginRankScore=5200)))
+        self.assertTrue(qualifies(Header(1, battleRank=0, seasonMec=10, beginRankScore=4501)))
 
     def test_presence_and_copy_counts(self):
         stats = group()
         pick = {'id': 1, 'pendings': [1001, 1002, 1002], 'selected': 1002}
-        add_view(stats, dict(placement=2, rounds=[
+        add_view(stats, dict(placement=0, rounds=[
             [1, False, [1, 3], [1000001, 1010001, 0], [pick]],
             [2, True, [1, 5], [1020001], [pick]],
         ]))
@@ -38,12 +40,12 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(reduce_view(dict(game, uid='C'), 1)['error'], 'identity')
         self.assertEqual(reduce_view(dict(game, roundStats=[]), 1)['error'], 'empty')
 
-    def test_multiple_views_per_game_and_duplicate_files(self):
+    def test_first_place_only_before_deduplication(self):
         audit = Counter()
         a = dict(code=1, uid='A', placement=1, hero=1000002, rounds=[[1]], error=None)
         b = dict(a, uid='B', placement=0)
-        views = list(unique_views([a, b, dict(a, placement=3)], audit))
-        self.assertEqual(views, [a, b])
+        views = list(unique_views([a, b, b, dict(b, placement=3, rounds=[[2]])], audit))
+        self.assertEqual(views, [b])
         self.assertEqual(audit['duplicates'], 1)
 
     def test_round_positions_and_persistent_decisions(self):

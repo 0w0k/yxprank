@@ -69,9 +69,11 @@ def add_view(stats, view):
 
 
 def unique_views(views, audit):
-    # Reject uncertain identities before deduplication. Never merge opponents into the sample.
+    # Restrict placement before deduplication so another rank cannot replace a winner.
     groups = defaultdict(list)
     for item in views:
+        if item['placement'] != 0:
+            continue
         audit['passing'] += 1
         if item['error']:
             audit[item['error']] += 1
@@ -84,7 +86,7 @@ def unique_views(views, audit):
             audit['conflict'] += len(candidates)
             continue
         audit['duplicates'] += len(candidates) - 1
-        yield min(candidates, key=lambda item: item['placement'])
+        yield first
 
 
 def aggregate(files):
@@ -124,6 +126,6 @@ if __name__ == '__main__':
     for key, record in versions.items():
         print(key, record['firstBucket'], record['lastBucket'], record['audit'], record['modes'])
         print('Ranks', list(map(sum, zip(*(g['placements'] for g in record['heroes'].values())))))
-    report = dict(revision=REVISION, seasonMec=SEASON, threshold=MIN_SCORE,
+    report = dict(revision=REVISION, seasonMec=SEASON, threshold=MIN_SCORE, battleRank=0,
                   archives=len(paths), versions=versions)
     Path('data/analysis.json').write_text(json.dumps(report, sort_keys=True, separators=(',', ':')))

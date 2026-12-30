@@ -1,5 +1,7 @@
 """Build per-round event counts from the same views as the character report."""
 from collections import Counter, defaultdict
+from base64 import b64encode
+import gzip
 import json
 from pathlib import Path
 
@@ -73,9 +75,12 @@ def add_timeline(timeline, view):
 
 
 def build(report):
+    if report.get('battleRank') != 0:
+        raise ValueError('Expected a first-place report')
     if (report['revision'], report['seasonMec'], report['threshold']) != (REVISION, SEASON, MIN_SCORE):
         raise ValueError('Rebuild the character report first')
     result = {v: defaultdict(lambda: defaultdict(round_stats)) for v in report['versions']}
+    boards = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     decoder = zstandard.ZstdDecompressor()
     for entry in json.loads((CACHE / 'manifest.json').read_text()):
         path = OUTPUT / (Path(entry['path']).name.split('.')[0] + '.json.zst')
@@ -84,6 +89,9 @@ def build(report):
             views = (v for v in data['views'] if v['version'] == version)
             for view in unique_views(views, Counter()):
                 add_timeline(result[version][view['hero']], view)
+                rounds = boards[view['hero']][version]
+                for number, won, _, cards, _ in view['rounds']:
+                    rounds[number].append([int(won), *cards])
 
     for version, data in report['versions'].items():
         for hero, stats in data['heroes'].items():
@@ -91,10 +99,21 @@ def build(report):
             if (rows[1]['totals']['views'] != stats['samples']
                     or sum(r['totals']['views'] for r in rows.values()) != stats['rounds']):
                 raise ValueError(f'Inconsistent samples for {version} / {hero}')
-    return dict(revision=REVISION, versions=result)
+    return dict(revision=REVISION, battleRank=0, versions=result), boards
+
+
+def pack_boards(versions):
+    """Keep exact card order, levels, empty attacks and outcome. Inflate only the selected hero."""
+    for rounds in versions.values():
+        for records in rounds.values():
+            records.sort()
+    raw = json.dumps(versions, separators=(',', ':'), sort_keys=True).encode()
+    return b64encode(gzip.compress(raw, compresslevel=4, mtime=0)).decode('ascii')
 
 
 if __name__ == '__main__':
     report = json.loads(Path('data/analysis.json').read_text())
-    timeline = build(report)
+    timeline, boards = build(report)
     Path('data/timeline.json').write_text(json.dumps(timeline, sort_keys=True, separators=(',', ':')))
+    packed = {hero: pack_boards(by_version) for hero, by_version in boards.items()}
+    Path('data/boards.json').write_text(json.dumps(packed, sort_keys=True, separators=(',', ':')))

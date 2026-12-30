@@ -24,15 +24,16 @@ async function readArchive(path: string, sha256: string) {
   const parser = new Parser({ zstd: true, strict: true })
   parser.on('entry', entry => {
     const match = entry.path.match(/\/(\d+)_p(\d+)\.json$/)
-    if (!match) return entry.resume()
+    if (!match || match[2] !== '0') return entry.resume()
     const chunks: Buffer[] = []
     entry.on('data', (chunk: Buffer) => chunks.push(chunk))
     entry.on('end', () => {
       const raw = Buffer.concat(chunks)
-      const { codeId, beginTs, seasonMec } = JSON.parse(raw.toString()).data
+      const { codeId, beginTs, seasonMec, battleRank } = JSON.parse(raw.toString()).data
+      if (battleRank !== 0) return
       assert.equal(codeId, Number(match[1]))
       assert.ok(Number.isSafeInteger(beginTs))
-      views.push({ codeId, beginTs, seasonMec, battleRank: Number(match[2]), raw })
+      views.push({ codeId, beginTs, seasonMec, battleRank, raw })
     })
   })
   const finished = once(parser, 'end')
@@ -45,7 +46,7 @@ const archives = await Promise.all(Object.entries(source.archives).map(([path, h
 const views = archives.flat()
 assert.equal(Math.max(...views.map(view => view.seasonMec)), source.seasonMec)
 
-// Each placement is a file, but the unit of selection is the game code.
+// Only the first-place file of each game can enter the snapshot.
 const season = views.filter(view => view.seasonMec === source.seasonMec)
 season.sort((a, b) => b.beginTs - a.beginTs || b.codeId - a.codeId)
 const latest = [...new Set(season.map(view => view.codeId))].slice(0, 10)
