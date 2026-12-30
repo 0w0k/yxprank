@@ -26,12 +26,15 @@ test('keep order, ordinary attacks, duplicates and losses when grouping complete
 test('each winning perspective has exactly one board per recorded round, including losses', async () => {
   const payloads: Record<string, string> = JSON.parse(readFileSync('data/boards.json', 'utf8'))
   const { versions }: { versions: Timelines } = JSON.parse(readFileSync('data/timeline.json', 'utf8'))
-  assert.equal(Object.keys(payloads).length, 24)
+  assert.equal(
+    Object.keys(payloads).length,
+    new Set(Object.values(versions).flatMap((v) => Object.keys(v))).size,
+  )
   let total = 0
   for (const [hero, packed] of Object.entries(payloads)) {
     const boards = await unpackBoards(packed)
     for (const [version, stats] of Object.entries(versions)) {
-      for (const [round, row] of Object.entries(stats[Number(hero)]!)) {
+      for (const [round, row] of Object.entries(stats[Number(hero)] ?? {})) {
         const groups = groupBoards(boards, version, Number(round), false)
         assert.equal(
           groups.reduce((n, g) => n + g.count, 0),
@@ -50,5 +53,11 @@ test('each winning perspective has exactly one board per recorded round, includi
       }
     }
   }
-  assert.equal(total, 653881)
+  const report = JSON.parse(readFileSync('data/analysis.json', 'utf8'))
+  const expected = Object.values(
+    report.versions as Record<string, { heroes: Record<string, { rounds: number }> }>,
+  )
+    .flatMap((v) => Object.values(v.heroes))
+    .reduce((sum, h) => sum + h.rounds, 0)
+  assert.equal(total, expected)
 })

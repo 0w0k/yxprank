@@ -4,7 +4,8 @@ import { ArrowDownUp } from 'lucide-react'
 import { all, columns, format, percent, report, versionLabel, versions, type Category } from './model.ts'
 
 function rate(heroId: number, section: Category, item: number, version: string) {
-  const stats = (version ? report.versions[version]! : all).heroes[heroId]!
+  const stats = (version ? report.versions[version]! : all).heroes[heroId]
+  if (!stats) return { numerator: 0, denominator: 0, ratio: null }
   const row = stats[section][item]
   const numerator = row?.[1] ?? 0
   const denominator = section === 'strategies' ? (row?.[0] ?? 0) : stats.samples

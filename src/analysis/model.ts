@@ -46,8 +46,8 @@ function addTotals(target: Record<string, number>, values: Record<string, number
 function combine(versions: Version[]): Version {
   const result: Version = { audit: {}, modes: {}, heroes: {}, start: Infinity, end: 0 }
   for (const v of versions) {
-    result.start = Math.min(result.start, v.start)
-    result.end = Math.max(result.end, v.end)
+    result.start = Math.min(result.start, v.start ?? Infinity)
+    result.end = Math.max(result.end, v.end ?? 0)
     addTotals(result.audit, v.audit)
     addTotals(result.modes, v.modes)
     for (const [id, hero] of Object.entries(v.heroes)) {
@@ -74,11 +74,14 @@ function combine(versions: Version[]): Version {
   return result
 }
 
-export const versions = Object.keys(report.versions).reverse()
+export const versions = Object.keys(report.versions).sort((a, b) =>
+  b.localeCompare(a, 'en', { numeric: true }),
+)
 export const all = combine(Object.values(report.versions))
 export const format = (n: number) => n.toLocaleString('zh-CN')
 export const percent = (n: number) => (n * 100).toFixed(1) + '%'
-export const versionLabel = (v: string) => (v ? v.split('.').map(Number).join('.') : '三版本合计')
+export const versionLabel = (v: string) =>
+  v ? v.split('.').map(Number).join('.') : `${versions.length} 版本合计`
 
 export function top(counts: Counts, column: number, excludeZero = false) {
   let best = -1

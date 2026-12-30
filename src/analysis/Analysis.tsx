@@ -66,9 +66,10 @@ function Scope({ data }: { data: typeof all }) {
           、练习 {format(modes[2] ?? 0)}、切磋 {format(modes[1] ?? 0)} 个视角。
         </p>
         <p>
-          符合分数的 {format(audit.passing!)} 份文件中，排除身份不一致 {format(audit.identity ?? 0)}{' '}
+          符合分数的 {format(audit.passing ?? 0)} 份文件中，排除身份不一致 {format(audit.identity ?? 0)}{' '}
           份、空记录 {format(audit.empty ?? 0)} 份、冲突 {format(audit.conflict ?? 0)} 份，并合并重复记录{' '}
-          {format(audit.duplicates ?? 0)} 份。
+          {format(audit.duplicates ?? 0)} 份。数据快照 {report.revision.slice(0, 10)}，每日北京时间 06:17
+          计划更新。
         </p>
         <p>
           只提取归档中 p0 且 battleRank = 0 的主视角，按 UID
@@ -138,7 +139,11 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
                   </td>
                   <td>{format(stats.samples)}</td>
                   <td>
-                    <Highlight kind="talents" id={t} rate={stats.talents[t]![4]! / stats.samples} />
+                    {t < 0 ? (
+                      '—'
+                    ) : (
+                      <Highlight kind="talents" id={t} rate={stats.talents[t]![4]! / stats.samples} />
+                    )}
                   </td>
                   <td>
                     <button
@@ -147,11 +152,15 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
                         go('strategies')
                       }}
                     >
-                      <Highlight
-                        kind="strategies"
-                        id={s}
-                        rate={stats.strategies[s]![1]! / stats.strategies[s]![0]!}
-                      />
+                      {s < 0 ? (
+                        '—'
+                      ) : (
+                        <Highlight
+                          kind="strategies"
+                          id={s}
+                          rate={stats.strategies[s]![1]! / stats.strategies[s]![0]!}
+                        />
+                      )}
                     </button>
                   </td>
                   <td>
@@ -161,7 +170,11 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
                         go('cards')
                       }}
                     >
-                      <Highlight kind="cards" id={c} rate={stats.cards[c]![1]! / stats.samples} />
+                      {c < 0 ? (
+                        '—'
+                      ) : (
+                        <Highlight kind="cards" id={c} rate={stats.cards[c]![1]! / stats.samples} />
+                      )}
                     </button>
                   </td>
                   <td>
@@ -340,8 +353,9 @@ export function Analysis() {
         <div>
           <h1>角色分析</h1>
           <p>
-            百家之道 · 开局天梯分 &gt; {report.threshold} · {dateTime(data.start).slice(0, 10)} 至{' '}
-            {dateTime(data.end).slice(0, 10)}
+            百家之道 · 开局天梯分 &gt; {report.threshold}
+            {heroes.length > 0 &&
+              ` · ${dateTime(data.start).slice(0, 10)} 至 ${dateTime(data.end).slice(0, 10)}`}
           </p>
         </div>
         <div className="switch">
@@ -353,20 +367,23 @@ export function Analysis() {
         </div>
         <button
           className="outline export"
+          disabled={!heroes.length}
           onClick={() =>
             exportCsv(
-              selected ? heroes.filter((h) => h.id === selected.id) : heroes,
+              selected && stats ? heroes.filter((h) => h.id === selected.id) : heroes,
               version,
-              selected?.category === 'timeline',
+              Boolean(stats && selected?.category === 'timeline'),
             )
           }
         >
           <Download />
-          {selected?.category === 'timeline' ? '逐轮 CSV' : '导出 CSV'}
+          {stats && selected?.category === 'timeline' ? '逐轮 CSV' : '导出 CSV'}
         </button>
       </div>
       <Scope data={data} />
-      {selected && stats ? (
+      {!heroes.length ? (
+        <p>这个版本暂时没有满足条件的第一名视角。</p>
+      ) : selected && stats ? (
         <section className="panel">
           <div className="profile">
             <button className="outline" onClick={() => open()}>

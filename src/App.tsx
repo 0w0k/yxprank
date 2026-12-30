@@ -50,7 +50,7 @@ function Header({ replay, analysis }: { replay: Replay; analysis: boolean }) {
       </div>
       <a
         className="source"
-        href={`${source.dataset}/tree/${analysis ? report.revision : source.revision}/archives/35`}
+        href={`${source.dataset}/tree/${report.revision}/archives`}
         target="_blank"
         rel="noreferrer"
       >
@@ -152,7 +152,7 @@ export function App({ replays }: { replays: Replay[] }) {
         <div className="workspace">
           <aside>
             <h2>
-              最新对局 <small>{replays.length} 局</small>
+              最新对局 <small>第一名 · 不限分数 · {replays.length} 局</small>
             </h2>
             <nav aria-label="最新对局">
               {replays.map((replay) => {

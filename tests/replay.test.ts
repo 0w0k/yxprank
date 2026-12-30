@@ -7,6 +7,17 @@ const replays = readdirSync('data/replays')
   .map((name) => parseReplay(readFileSync(`data/replays/${name}`, 'utf8')))
   .sort((a, b) => b.game.beginTs - a.game.beginTs)
 
+test('daily sample contains ten distinct recent first-place games in descending order', () => {
+  const recent = (JSON.parse(readFileSync('data/recent.json', 'utf8')) as string[]).map(parseReplay)
+  assert.equal(recent.length, 10)
+  assert.equal(new Set(recent.map((r) => r.game.codeId)).size, 10)
+  for (const [i, { game }] of recent.entries()) {
+    assert.equal(game.seasonMec, 10)
+    assert.equal(game.battleRank, 0)
+    if (i) assert.ok(game.beginTs <= recent[i - 1]!.game.beginTs)
+  }
+})
+
 test('event log separates scheduled rounds, realm choices and persistent snapshots', () => {
   const { rounds } = replays[0]!
   const events = rounds.map((view, i) => roundEvents(view, rounds[i - 1]))
