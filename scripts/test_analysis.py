@@ -1,12 +1,21 @@
 import unittest
 
 from collections import Counter, defaultdict
-from analysis import add_view, group, unique_views
+from analysis import add_view, group, unique_views, version_key
 from extract import Header, qualifies, reduce_view
 from timeline import add_timeline, round_stats
+from refresh import past_window, BATCH
 
 
 class AnalysisTest(unittest.TestCase):
+    def test_patch_window_requires_five_versions_and_an_older_boundary(self):
+        rows = [{f'1.8.{i}': 4} for i in range(12, 7, -1)]
+        self.assertGreater(version_key('1.8.10'), version_key('1.8.9'))
+        self.assertFalse(past_window(rows * BATCH))
+        older = [{'1.8.7': 1}] * BATCH
+        self.assertTrue(past_window(rows + older))
+        self.assertFalse(past_window(rows + older + [{'1.8.8': 1, '1.8.7': 2}]))
+
     def test_strict_threshold_and_season(self):
         for score in (None, 0, 4500):
             self.assertFalse(qualifies(Header(1, battleRank=0, seasonMec=10, beginRankScore=score)))

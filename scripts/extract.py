@@ -1,19 +1,20 @@
 """Reduce each archive to main-view fields. Never extract archive paths to disk."""
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-import hashlib
-import json
 import tarfile
 
 import msgspec
 import zstandard
 
-from download import CACHE, REVISION
+from download import download
 
 SEASON = 10
 MIN_SCORE = 4500
-OUTPUT = Path('.cache/views') / f'{REVISION[:12]}-{SEASON}-{MIN_SCORE}-p0'
+OUTPUT = Path('.cache/reduced') / f'v1-{SEASON}-{MIN_SCORE}-p0'
+
+
+def view_path(entry):
+    return OUTPUT / f"{entry['bucket']}.{entry['sha256']}.json.zst"
 
 
 class Header(msgspec.Struct):
@@ -66,16 +67,7 @@ def reduce_view(game, placement):
                 progress=[] if error else progress)
 
 
-def extract(entry):
-    path = CACHE / Path(entry['path']).name
-    target = OUTPUT / (path.name.split('.')[0] + '.json.zst')
-    if target.exists():
-        return
-    if hashlib.sha256(path.read_bytes()).hexdigest() != entry['lfs']['oid']:
-        raise ValueError(f'Checksum mismatch: {path}')
-    views = []
-    counts = Counter()
-    missing = Counter()
+def first_place(path):
     with path.open('rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as stream:
         with tarfile.open(fileobj=stream, mode='r|', bufsize=262144) as archive:
             for entry in archive:
@@ -85,25 +77,28 @@ def extract(entry):
                 info = header.decode(raw).data
                 if info.seasonMec != SEASON or info.battleRank != 0:
                     continue
-                counts[info.version] += 1
-                if info.beginRankScore is None:
-                    missing[info.version] += 1
-                if not qualifies(info):
-                    continue
-                code, rank = Path(entry.name).stem.split('_p')
+                code, _ = Path(entry.name).stem.split('_p')
                 if int(code) != info.codeId:
                     raise ValueError(entry.name)
-                views.append(reduce_view(msgspec.json.decode(raw)['data'], int(rank)))
+                yield info, raw
+
+
+def extract(entry):
+    target = view_path(entry)
+    if target.exists():
+        raw = zstandard.ZstdDecompressor().decompress(target.read_bytes())
+        return msgspec.json.decode(raw)['counts']
+    views = []
+    counts = Counter()
+    missing = Counter()
+    for info, raw in first_place(download(entry)):
+        counts[info.version] += 1
+        if info.beginRankScore is None:
+            missing[info.version] += 1
+        if qualifies(info):
+            views.append(reduce_view(msgspec.json.decode(raw)['data'], 0))
     result = msgspec.json.encode(dict(counts=dict(counts), missing=dict(missing), views=views))
     tmp = target.with_suffix('.part')
     tmp.write_bytes(zstandard.ZstdCompressor(level=2).compress(result))
     tmp.replace(target)
-
-
-if __name__ == '__main__':
-    OUTPUT.mkdir(exist_ok=True, parents=True)
-    entries = json.loads((CACHE / 'manifest.json').read_text())
-    with ProcessPoolExecutor(5) as pool:
-        for i, _ in enumerate(pool.map(extract, entries), 1):
-            if i % 10 == 0 or i == len(entries):
-                print(i, '/', len(entries), flush=True)
+    return dict(counts)

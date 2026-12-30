@@ -1,13 +1,14 @@
 """Aggregate one observation per verified (game code, main UID) and version."""
 from collections import Counter, defaultdict
-import json
-from pathlib import Path
 
 import msgspec
 import zstandard
 
-from download import CACHE, REVISION
-from extract import OUTPUT, MIN_SCORE, SEASON
+PATCH_COUNT = 5
+
+
+def version_key(version):
+    return tuple(map(int, version.split('.')))
 
 
 def item_counts():
@@ -113,19 +114,7 @@ def aggregate(files):
                 record['modes'][view['mode']] += 1
                 add_view(record['heroes'][view['hero']], view)
             audit['games'] += len(codes)
-    versions = sorted(by_version, key=lambda key: tuple(map(int, key.split('.'))), reverse=True)
-    if len(versions) < 4:
+    versions = sorted(by_version, key=version_key, reverse=True)
+    if len(versions) <= PATCH_COUNT:
         raise ValueError('Need a preceding version to verify the lower boundary')
-    return {key: by_version[key] for key in versions[:3]}
-
-
-if __name__ == '__main__':
-    manifest = json.loads((CACHE / 'manifest.json').read_text())
-    paths = [OUTPUT / (Path(e['path']).name.split('.')[0] + '.json.zst') for e in manifest]
-    versions = aggregate(paths)
-    for key, record in versions.items():
-        print(key, record['firstBucket'], record['lastBucket'], record['audit'], record['modes'])
-        print('Ranks', list(map(sum, zip(*(g['placements'] for g in record['heroes'].values())))))
-    report = dict(revision=REVISION, seasonMec=SEASON, threshold=MIN_SCORE, battleRank=0,
-                  archives=len(paths), versions=versions)
-    Path('data/analysis.json').write_text(json.dumps(report, sort_keys=True, separators=(',', ':')))
+    return {key: by_version[key] for key in versions[:PATCH_COUNT]}

@@ -1,55 +1,45 @@
-"""Download and verify the archive range for the character report."""
-import concurrent.futures
+"""Pin one Hugging Face revision and verify each downloaded LFS object."""
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
-import time
 
 CACHE = Path('.cache/archives')
-SOURCE = json.loads(Path('data/source.json').read_text())
-# The analysis window advances independently from the ten-game replay sample.
-REVISION = 'fb4ef654d435b8015a63eae74dc1a792c844c762'
-FIRST = 35090000
+DATASET = 'sharpobject/yxp_replays'
+API = f'https://huggingface.co/api/datasets/{DATASET}'
+ROOT = f'https://huggingface.co/datasets/{DATASET}'
 
 
-def request(url, *options):
-    return subprocess.check_output(['curl', '-fsSL', '--max-time', '180', '--retry', '4',
-                                    '--retry-delay', '4', url, *options])
+def request(url):
+    return subprocess.check_output(['curl', '-fsSL', '--max-time', '180', '--retry', '5',
+                                    '--retry-delay', '5', '--retry-all-errors', url])
+
+
+def discover(revision='main'):
+    if revision != 'main' and not re.fullmatch('[a-f0-9]{40}', revision):
+        raise ValueError('Expected a dataset commit SHA')
+    data = json.loads(request(f'{API}/revision/{revision}?blobs=true'))
+    entries = []
+    for file in data['siblings']:
+        match = re.fullmatch(r'archives/\d+/(\d+)\.tar\.zst', file['rfilename'])
+        if match:
+            entries.append(dict(bucket=int(match[1]), path=file['rfilename'],
+                                sha256=file['lfs']['sha256'], revision=data['sha']))
+    if not entries or len(set(e['bucket'] for e in entries)) != len(entries):
+        raise ValueError('Missing or ambiguous archive index')
+    return sorted(entries, key=lambda entry: entry['bucket'], reverse=True)
 
 
 def download(entry):
-    path = entry['path']
-    target = CACHE / Path(path).name
-    digest = entry['lfs']['oid']
+    target = CACHE / Path(entry['path']).name
+    digest = entry['sha256']
     if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() == digest:
-        return
-    url = f"{SOURCE['dataset']}/resolve/{REVISION}/{path}"
-    for attempt in range(3):
-        try:
-            data = request(url)
-            if hashlib.sha256(data).hexdigest() != digest:
-                raise ValueError(f'Archive checksum failed: {path}')
-            temp = target.with_suffix('.part')
-            temp.write_bytes(data)
-            temp.replace(target)
-            return
-        except (subprocess.CalledProcessError, ValueError):
-            if attempt == 2:
-                raise
-            time.sleep(8)
-
-
-if __name__ == '__main__':
-    CACHE.mkdir(exist_ok=True, parents=True)
-    url = f'https://huggingface.co/api/datasets/sharpobject/yxp_replays/tree/{REVISION}/archives/35'
-    entries = [e for e in json.loads(request(url)) if int(Path(e['path']).name.split('.')[0]) >= FIRST]
-    entries.sort(key=lambda e: e['path'])
-    print(len(entries), sum(e['size'] for e in entries), flush=True)
-    (CACHE / 'manifest.json').write_text(json.dumps(entries))
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
-        tasks = [pool.submit(download, e) for e in entries]
-        for i, task in enumerate(concurrent.futures.as_completed(tasks), 1):
-            task.result()
-            if i % 10 == 0 or i == len(entries):
-                print(f'{i}/{len(entries)}', flush=True)
+        return target
+    data = request(f"{ROOT}/resolve/{entry['revision']}/{entry['path']}")
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError(f"Archive checksum failed: {entry['path']}")
+    temp = target.with_suffix('.part')
+    temp.write_bytes(data)
+    temp.replace(target)
+    return target

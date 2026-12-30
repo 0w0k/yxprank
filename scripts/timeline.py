@@ -3,14 +3,11 @@ from collections import Counter, defaultdict
 from base64 import b64encode
 import gzip
 import json
-from pathlib import Path
 
 import msgspec
 import zstandard
 
 from analysis import card_family, unique_views
-from download import CACHE, REVISION
-from extract import OUTPUT, MIN_SCORE, SEASON
 
 
 def round_stats():
@@ -74,16 +71,13 @@ def add_timeline(timeline, view):
         timeline[number]['dao'][selected] += 1
 
 
-def build(report):
+def build(report, paths):
     if report.get('battleRank') != 0:
         raise ValueError('Expected a first-place report')
-    if (report['revision'], report['seasonMec'], report['threshold']) != (REVISION, SEASON, MIN_SCORE):
-        raise ValueError('Rebuild the character report first')
     result = {v: defaultdict(lambda: defaultdict(round_stats)) for v in report['versions']}
     boards = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     decoder = zstandard.ZstdDecompressor()
-    for entry in json.loads((CACHE / 'manifest.json').read_text()):
-        path = OUTPUT / (Path(entry['path']).name.split('.')[0] + '.json.zst')
+    for path in paths:
         data = msgspec.json.decode(decoder.decompress(path.read_bytes()))
         for version in result.keys() & data['counts'].keys():
             views = (v for v in data['views'] if v['version'] == version)
@@ -99,7 +93,7 @@ def build(report):
             if (rows[1]['totals']['views'] != stats['samples']
                     or sum(r['totals']['views'] for r in rows.values()) != stats['rounds']):
                 raise ValueError(f'Inconsistent samples for {version} / {hero}')
-    return dict(revision=REVISION, battleRank=0, versions=result), boards
+    return dict(revision=report['revision'], battleRank=0, versions=result), boards
 
 
 def pack_boards(versions):
@@ -109,11 +103,3 @@ def pack_boards(versions):
             records.sort()
     raw = json.dumps(versions, separators=(',', ':'), sort_keys=True).encode()
     return b64encode(gzip.compress(raw, compresslevel=4, mtime=0)).decode('ascii')
-
-
-if __name__ == '__main__':
-    report = json.loads(Path('data/analysis.json').read_text())
-    timeline, boards = build(report)
-    Path('data/timeline.json').write_text(json.dumps(timeline, sort_keys=True, separators=(',', ':')))
-    packed = {hero: pack_boards(by_version) for hero, by_version in boards.items()}
-    Path('data/boards.json').write_text(json.dumps(packed, sort_keys=True, separators=(',', ':')))
