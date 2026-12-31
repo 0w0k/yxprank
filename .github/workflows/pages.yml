@@ -43,8 +43,8 @@ jobs:
         uses: actions/cache@v5
         with:
           path: .cache/reduced
-          key: p0-v3-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: p0-v3-
+          key: p0-v4-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: p0-v4-
       - name: Refresh five patches and ten recent games
         if: ${{ !inputs.use_snapshot }}
         run: python -u scripts/refresh.py --workers 4

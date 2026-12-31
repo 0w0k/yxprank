@@ -3,11 +3,23 @@ import unittest
 from collections import Counter, defaultdict
 from analysis import add_view, group, unique_views, version_key
 from extract import Header, qualifies, reduce_view
-from timeline import add_timeline, estimate_exchanges, round_stats
+from timeline import add_hand, add_timeline, estimate_exchanges, round_stats
 from refresh import past_window, BATCH
 
 
 class AnalysisTest(unittest.TestCase):
+    def test_hand_size_counts_copies_but_next_board_counts_families_once(self):
+        row = round_stats()
+        add_hand(row, None, set(), [])
+        add_hand(row, [], set(), [])
+        add_hand(row, [1000001, 1010001, 2, -1], {2}, [1020001, 1020001, 2])
+        add_hand(row, [1000001], set(), None)
+        self.assertEqual(row['totals'], dict(handSize=5, handSamples=3, emptyHands=1))
+        self.assertEqual(row['hand'], {1000001: 2, 2: 1, -1: 1})
+        self.assertEqual(row['handOnly'], {1000001: 2, -1: 1})
+        self.assertEqual(row['nextEligible'], {1000001: 1, -1: 1})
+        self.assertEqual(row['nextPlayed'], {1000001: 1})
+
     def test_exchange_refills_cap_and_missing_data(self):
         self.assertEqual(estimate_exchanges(1, {}, 1), 2)
         state = dict(exchanges=27, exchangeLimit=25)
@@ -60,13 +72,14 @@ class AnalysisTest(unittest.TestCase):
 
     def test_identity_and_locks(self):
         main = dict(publicData=dict(uid='A', characterId=1, talents=[10], level=1, exp=1, life=100),
-                    privateData=dict(usedCards=[7, 0, 0], unlockGrids=2,
+                    privateData=dict(usedCards=[7, 0, 0], handCards=[9, 9], unlockGrids=2,
                                      replaceCardChance=1, replaceCardChanceLimit=25))
         other = dict(publicData=dict(uid='B', characterId=2))
         game = dict(uid='A', charId=1, career=6, version='1', codeId=1, beginRankScore=4501,
                     gameMode=2, beginTs=0, roundStats=[dict(round=1, p1=other, p2=main, winerId='A')])
         view = reduce_view(game, 0)
         self.assertEqual(view['career'], 6)
+        self.assertEqual(view['progress'][0]['hand'], [9, 9])
         self.assertEqual(view['rounds'][0], [1, True, [10], [7, 0], []])
         self.assertEqual(view['progress'][0]['exchanges'], 1)
         self.assertEqual(view['progress'][0]['exchangeLimit'], 25)
@@ -95,7 +108,7 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(set(sample), {'career', 'rounds', 'dao', 'strategies'})
         self.assertEqual(sample['career'], 1)
         self.assertEqual(sample['strategies'], [[1, 20, [20, 21]]])
-        self.assertEqual(sample['rounds'][1][-1], [41, 42])
+        self.assertEqual(sample['rounds'][1][7], [41, 42])
         self.assertEqual(rows[1]['strategies'], {20: 1})
         self.assertEqual(rows[2]['strategies'], {})
         self.assertEqual(rows[2]['totals']['advanced'], 1)

@@ -52,6 +52,7 @@ def descriptions(terms, tables):
     ]:
         effects = {}
         for key, row in tables[table].items():
+            key = signed(key)
             params = {name.rstrip('_'): signed(row.get(tag, 0)) for name, tag in fields.items()}
             for name, tag in arrays.items():
                 for i, n in enumerate(unpack(row.get(tag, b''))):

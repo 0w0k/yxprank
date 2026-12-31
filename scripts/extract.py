@@ -10,7 +10,7 @@ from download import download
 
 SEASON = 10
 MIN_SCORE = 4500
-OUTPUT = Path('.cache/reduced') / f'v3-{SEASON}-{MIN_SCORE}-p0'
+OUTPUT = Path('.cache/reduced') / f'v4-{SEASON}-{MIN_SCORE}-p0'
 
 
 def view_path(entry):
@@ -57,6 +57,7 @@ def reduce_view(game, placement):
                        board, strategies])
         public = player['publicData']
         progress.append(dict(level=public['level'], exp=public['exp'], life=public['life'],
+                             hand=hand.get('handCards'),
                              exchanges=hand.get('replaceCardChance'),
                              exchangeLimit=hand.get('replaceCardChanceLimit'),
                              talents=hand.get('talentSelectionDatas', []),

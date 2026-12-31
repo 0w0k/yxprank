@@ -23,6 +23,8 @@ def group():
 
 
 def card_family(card):
+    if card < 0:  # -1 is 走火入魔.
+        return card
     return card - (card // 10000 % 100) * 10000
 
 

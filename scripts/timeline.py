@@ -29,7 +29,24 @@ def estimate_exchanges(number, previous, remaining):
 def round_stats():
     return dict(totals=Counter(), realms=Counter(), breakthroughs=Counter(), picks=Counter(),
                 held=Counter(), gained=Counter(), strategies=Counter(), offers=Counter(),
-                dao=Counter(), cards=Counter())
+                dao=Counter(), cards=Counter(), hand=Counter(), handOnly=Counter(),
+                nextEligible=Counter(), nextPlayed=Counter())
+
+
+def add_hand(row, hand, board, following):
+    if hand is None:
+        return
+    totals = row['totals']
+    totals['handSamples'] += 1
+    totals['handSize'] += len(hand)
+    totals['emptyHands'] += not hand
+    in_hand = {card_family(card) for card in hand}
+    reserved = in_hand - board
+    row['hand'].update(in_hand)
+    row['handOnly'].update(reserved)
+    if following is not None and reserved:
+        row['nextEligible'].update(reserved)
+        row['nextPlayed'].update(reserved.intersection(map(card_family, following)))
 
 
 def add_timeline(timeline, view):
@@ -72,9 +89,13 @@ def add_timeline(timeline, view):
         row['held'].update(held)
         row['gained'].update(held - previous)
         previous = held
-        row['cards'].update({card_family(card) for card in board})
+        played = {card_family(card) for card in board}
+        row['cards'].update(played)
+        following = view['rounds'][index][3] if index < len(view['rounds']) else None
+        hand = state.get('hand')
+        add_hand(row, hand, played, following)
         # Anonymous round tuple shared with src/analysis/samples.ts.
-        rounds.append([int(won), state['exp'], state['life'], level, uses, talents, board, picks])
+        rounds.append([int(won), state['exp'], state['life'], level, uses, talents, board, picks, hand])
 
         # These lists persist. The key is the event round, even if the record changes later.
         for choice in choices:
