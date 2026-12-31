@@ -57,7 +57,7 @@ def reduce_view(game, placement):
         player = players[0]
         hand = player['privateData']
         board = hand['usedCards'][:hand['unlockGrids']]
-        strategies = hand.get('xianMoData', {}).get('strategies', [])
+        strategies = (hand.get('xianMoData') or {}).get('strategies') or []
         rounds.append([r['round'], r.get('winerId') == uid, player['publicData']['talents'],
                        board, strategies])
         public = player['publicData']
@@ -65,8 +65,8 @@ def reduce_view(game, placement):
                              hand=hand.get('handCards'),
                              exchanges=hand.get('replaceCardChance'),
                              exchangeLimit=hand.get('replaceCardChanceLimit'),
-                             talents=hand.get('talentSelectionDatas', []),
-                             dao=hand.get('daoYunSelectionDatas', [])))
+                             talents=hand.get('talentSelectionDatas') or [],
+                             dao=hand.get('daoYunSelectionDatas') or []))
     if not game['roundStats']:
         error = 'empty'
     return dict(code=game['codeId'], placement=placement, uid=uid, hero=hero, career=game.get('career', 0),

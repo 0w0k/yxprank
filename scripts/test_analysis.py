@@ -76,6 +76,18 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(stats['strategies'][1001], [1, 0, 0])
         self.assertEqual(stats['strategies'][1002], [1, 1, 1])
 
+    def test_null_choice_data_keeps_board_and_skips_unrecorded_events(self):
+        main = dict(publicData=dict(uid='A', characterId=1, talents=[], level=1, exp=1, life=100),
+                    privateData=dict(usedCards=[7], unlockGrids=1, xianMoData=None,
+                                     talentSelectionDatas=None, daoYunSelectionDatas=None))
+        game = dict(uid='A', charId=1, version='1', codeId=1, beginRankScore=4501,
+                    gameMode=3, beginTs=0, roundStats=[dict(round=1, p1=main, p2=dict(publicData=dict(uid='B')))])
+        view = reduce_view(game, 0)
+        self.assertEqual(view['rounds'], [[1, False, [], [7], []]])
+        sample = add_timeline(defaultdict(round_stats), view)
+        for key in ('strategies', 'talentChoices', 'dao'):
+            self.assertEqual(sample[key], [])
+
     def test_identity_and_locks(self):
         main = dict(publicData=dict(uid='A', characterId=1, talents=[10], level=1, exp=1, life=100),
                     privateData=dict(usedCards=[7, 0, 0], handCards=[9, 9], unlockGrids=2,
