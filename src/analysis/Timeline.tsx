@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Swords, Sprout, ScrollText, Layers3 } from 'lucide-react'
-import { roundsFor, strategyName } from './timelineReport.ts'
-import { cardName, realm, talent } from '../catalog.ts'
+import type { Detail } from './useDetail.ts'
+import { cardName, realm, talent, strategy } from '../catalog.ts'
 import { format, percent } from './model.ts'
 import { averageExchanges, type RoundStats } from './timeline.ts'
 import { GameIcon } from '../GameIcon.tsx'
@@ -118,7 +118,7 @@ function Events({ stats, round }: { stats: RoundStats; round: number }) {
               title={`百家之道 · ${format(totals.strategies)} 次`}
               counts={strategies}
               kind="strategies"
-              label={strategyName}
+              label={strategy}
               total={views}
               offers={offers}
             />
@@ -137,11 +137,15 @@ function Events({ stats, round }: { stats: RoundStats; round: number }) {
 }
 
 function Battle({
+  detail,
+  filterLabel,
   hero,
   version,
   stats,
 }: {
   hero: number
+  detail: Detail
+  filterLabel: string
   version: string
   stats: RoundStats & { round: number }
 }) {
@@ -152,7 +156,15 @@ function Battle({
         <Layers3 />
         对战阵容
       </h3>
-      <Decks key={hero} hero={hero} version={version} round={stats.round} views={views} />
+      <Decks
+        games={detail.games}
+        filterLabel={filterLabel}
+        key={[hero, filterLabel].join(':')}
+        hero={hero}
+        version={version}
+        round={stats.round}
+        views={views}
+      />
       <Breakdown
         key={hero + version + stats.round}
         kind="cards"
@@ -187,8 +199,18 @@ function Frequency({ value, views }: { value: number; views: number }) {
   )
 }
 
-export function Timeline({ hero, version }: { hero: number; version: string }) {
-  const rounds = useMemo(() => roundsFor(hero, version), [hero, version])
+export function Timeline({
+  hero,
+  version,
+  detail,
+  filterLabel,
+}: {
+  hero: number
+  version: string
+  detail: Detail
+  filterLabel: string
+}) {
+  const { rounds } = detail
   const [selected, setSelected] = useState(1)
   const [decksOnly, setDecksOnly] = useState(false)
   const current = rounds[Math.min(rounds.length, selected) - 1]!
@@ -258,7 +280,7 @@ export function Timeline({ hero, version }: { hero: number; version: string }) {
           </button>
         </div>
         {!decksOnly && <Events key={hero + version + '-' + round} stats={current} round={round} />}
-        <Battle hero={hero} version={version} stats={current} />
+        <Battle detail={detail} filterLabel={filterLabel} hero={hero} version={version} stats={current} />
       </div>
     </div>
   )

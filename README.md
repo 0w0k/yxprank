@@ -2,7 +2,7 @@
 
 [在线角色分析](https://0w0k.github.io/yxprank/) · [更新记录](https://github.com/0w0k/yxprank/actions/workflows/pages.yml)
 
-React + TypeScript 角色分析页。覆盖机制 10 最新五个小版本，只使用第一名视角。单局复盘组件保留在仓库中，线上页面不加载单局样本。
+React + TypeScript 角色分析页。覆盖机制 10 最新五个小版本，只使用第一名视角。单局复盘组件保留在仓库中，线上页面不加载原始复盘。
 
 ## 本地运行
 
@@ -28,14 +28,20 @@ npm run build
 
 在顶部下拉框选择五版本合计或单个版本。点击角色可查全部持有仙命、百家之道策略与上场牌。五版本合计下的「版本对比」同时显示分子和分母。总览导出当前版本范围的全角色 CSV，详情导出当前角色的逐轮数据或三类明细。CSV 比率用 0 至 1 的小数保存。
 
+详情页支持按百家之道和副职业交叉筛选。策略可按名称、修道者或 ID 搜索。副职业取复盘根记录的 `data.career`，0 对应无副职业。策略须在对应候选列表中且实际选中，同局重复选择只算一局。筛选保留命中对局的全部轮次，包括选择前的轮次。命中数、各页签、卡组、版本对比和 CSV 使用同一批对局。上方全角色统计条只随版本变化。
+
+悬停或用键盘聚焦图片可查看当前游戏配置的效果。头像显示初始仙命，合并卡牌显示各等级或境界的效果，卡组选择「区分等级」后显示对应卡牌的实际等级。说明来自本地配置快照，历史版本的数值可能不同。
+
 [Hugging Face 归档](https://huggingface.co/datasets/sharpobject/yxp_replays)中只读取 `_p0.json` 且 `data.battleRank === 0`、`seasonMec === 10` 的第一名记录。按版本号各段的数值选最新五个小版本，然后保留 `beginRankScore > 4500`，包含切磋、练习和天梯。排除空记录或无法逐轮核对主视角身份的样本，同一对局码及 UID 去重。每个视角保留输掉的轮次。结果描述第一名样本，不能代表全服胜率。
 
 - 持有仙命来自每轮 `publicData.talents`，按原始 ID 统计。新增指首轮没有、该视角最后一轮仍持有。详情包括初始仙命。
-- 百家之道来自 `privateData.xianMoData.strategies`，同一选择轮取最后一条记录。选择率按选中次数除以提供次数，覆盖率按选中过的视角除以角色视角总数。没有策略名称的特殊项保留原始编号，旁列对应 NPC 名称。
+- 百家之道来自 `privateData.xianMoData.strategies`，同一选择轮取最后一条记录。选择率按选中次数除以提供次数，覆盖率按选中过的视角除以筛选后的角色视角总数。跳过选项按修道者区分。
 - 上场牌只取 `privateData.usedCards` 的已解锁位置，按基础 ID 合并等级。同一轮重复上场只增加张次。详情保留普通攻击。末轮以该视角最后一轮为准。轮胜率按出现的对战轮次计算。
 - 完整卡组保留已解锁牌位、重复牌和普通攻击，默认按牌序合并同牌等级。可选择「区分等级」保留原始 ID，或「忽略牌序」合并相同组成。卡组占比按到达当轮的全部第一名视角计算。搜索不会改变分母。「卡组 CSV」导出本轮所有匹配的卡组。
 
 ## 自动更新
+
+`data/samples.json` 按角色保存压缩后的副职业、策略、道韵和逐轮字段，省略 UID、玩家名与对局码。前端聚合结果通过测试逐版本、逐角色与 Python 生成的总表、逐轮表核对。`npm run build -- --mode pages` 为每个角色生成独立的压缩文件，按数据快照区分路径。默认 `npm run build` 保留可离线打开的单文件构建。
 
 [Pages 工作流](.github/workflows/pages.yml) 每天北京时间 06:17 计划运行，GitHub 的调度和排队可能造成延迟。工作流从默认分支构建，刷新和测试通过后发布 `dist/`。失败时保留上一次成功部署。Actions 中可手动执行，默认刷新数据，选中 `use_snapshot` 会直接构建仓库所附的快照。自动更新发布到 Pages，避免每天把生成数据写入 Git 历史。
 
@@ -73,6 +79,7 @@ npm run build
 
 ```powershell
 ../yxponent/.venv/Scripts/python.exe scripts/icons.py E:/steam/steamapps/common/YiXianPai ../yxponent/tools/extractor
+../yxponent/.venv/Scripts/python.exe scripts/effects.py E:/steam/steamapps/common/YiXianPai ../yxponent/tools/extractor
 ```
 
 仙命、修道者和百家之道按配置匹配。无专属图的策略使用相关卡牌、命途图标或修道者头像。部分卡使用同系牌或合成材料插图。悬停可查看替代来源。只有卡牌图册和角色头像时也可以使用旧的导入路径。

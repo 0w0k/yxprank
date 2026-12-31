@@ -1,0 +1,35 @@
+.detail-filters, .strategy-picker, .career-picker, .strategy-menu label { display:flex; align-items:center; gap:.65em; }
+.detail-filters { flex-wrap:wrap; gap:.8em 1.4em; font-size:.94rem; padding:.4em 0 1em; }
+.detail-filters > small { margin-left:auto; }
+.strategy-picker { position:relative; }
+.filter-trigger, .career-picker select {
+  border:1px solid #b1c7c1; min-height:2.45em; border-radius:7px; background:white;
+  font:inherit; color:#1e423a; padding:.25em .65em; cursor:pointer;
+}
+.filter-trigger { width:14em; justify-content:flex-start; gap:.4em; }
+.filter-trigger span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.filter-trigger svg { margin-left:auto; flex-shrink:0; }
+.filter-trigger .game-icon { width:1.7em; height:1.7em; margin:0; }
+.career-picker select { min-width:11em; }
+.clear-filters, .filter-trigger[aria-expanded=true] { color:var(--jade); }
+.clear-filters:disabled { cursor:default; }
+.strategy-menu {
+  position:absolute; z-index:12; top:calc(100% + 6px); left:0; width:min(24rem,calc(100vw - 52px));
+  padding:.6em; border:1px solid #c7d7d2; border-radius:10px; background:white; box-shadow:0 8px 28px #14383126;
+}
+.strategy-menu label { border:var(--rule); border-radius:6px; padding:.55em; color:var(--muted); margin-bottom:.3em; }
+.strategy-menu input { width:100%; }
+.strategy-options { max-height:min(20rem,42vh); overflow-y:auto; overscroll-behavior:contain; }
+.strategy-menu button { text-align:left; width:100%; justify-content:flex-start; padding:.55em .6em; border-radius:5px; gap:.3em; }
+.strategy-menu button[aria-pressed=true], .strategy-menu button:hover { background:#eaf7f2; color:var(--jade); }
+.strategy-menu small { display:block; font-size:.82em; }
+.strategy-menu button > small { margin-left:auto; white-space:nowrap; }
+.strategy-menu p { padding:1em; color:var(--muted); }
+@media(max-width:720px){
+  .detail-filters { gap:.65em; }
+  .strategy-picker { width:100%; }
+  .career-picker { flex:1; }
+  .filter-trigger, .career-picker select { flex:1; min-width:0; }
+  .career-picker select { margin-left:1em; }
+  .detail-filters > small { margin:0; width:100%; }
+}

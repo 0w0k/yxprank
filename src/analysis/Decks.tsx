@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import packed from '../../data/boards.json?raw'
+import type { Sample } from './samples.ts'
 import { cardInfo } from '../replay.ts'
 import { cardName, character, realm } from '../catalog.ts'
 import { GameIcon } from '../GameIcon.tsx'
 import { format, percent, versionLabel } from './model.ts'
 import { saveCsv } from './csv.ts'
-import { groupBoards, unpackBoards, type Boards } from './boards.ts'
+import { groupBoards } from './boards.ts'
 import './decks.css'
 
-const payloads: Record<number, string> = JSON.parse(packed)
 const pageSize = 5
 
 function DeckCard({ id, exact }: { id: number; exact: boolean }) {
@@ -17,7 +16,7 @@ function DeckCard({ id, exact }: { id: number; exact: boolean }) {
   const tag = realmId ? realm(realmId) : level + '级'
   return (
     <div className="deck-card" title={`${cardName(id)} · #${id}${exact ? ' · ' + tag : ''}`}>
-      <GameIcon kind="cards" id={id} />
+      <GameIcon kind="cards" id={id} exact={exact} />
       {exact && <b>{tag}</b>}
       <span>{cardName(id)}</span>
     </div>
@@ -25,6 +24,8 @@ function DeckCard({ id, exact }: { id: number; exact: boolean }) {
 }
 
 interface DeckProps {
+  games: Sample[]
+  filterLabel: string
   hero: number
   round: number
   version: string
@@ -33,22 +34,22 @@ interface DeckProps {
 
 function DeckList({
   hero,
-  data,
+  games,
+  filterLabel,
   round,
   version,
   views,
   exact,
   ignoreOrder,
 }: DeckProps & {
-  data: Boards
   exact: boolean
   ignoreOrder: boolean
 }) {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
   const groups = useMemo(
-    () => groupBoards(data, version, round, exact, ignoreOrder),
-    [data, version, round, exact, ignoreOrder],
+    () => groupBoards(games, round, exact, ignoreOrder),
+    [games, round, exact, ignoreOrder],
   )
   const matches = query.trim()
     ? groups.filter((g) =>
@@ -64,7 +65,7 @@ function DeckList({
       exact ? '区分等级' : '合并等级',
       ignoreOrder ? '忽略牌序' : '按牌序',
     ]
-    saveCsv(title.join('-'), [
+    saveCsv([...title, filterLabel].filter(Boolean).join('-'), [
       [
         '版本',
         '角色',
@@ -162,25 +163,9 @@ function DeckList({
 }
 
 export function Decks(props: DeckProps) {
-  const { hero, round, version, views } = props
-  const [data, setData] = useState<Boards>()
-  const [failed, setFailed] = useState(false)
+  const { round, version, views } = props
   const [exact, setExact] = useState(false)
   const [ignoreOrder, setIgnoreOrder] = useState(false)
-  useEffect(() => {
-    let active = true
-    unpackBoards(payloads[hero]!).then(
-      (rows) => {
-        if (active) setData(rows)
-      },
-      () => {
-        if (active) setFailed(true)
-      },
-    )
-    return () => {
-      active = false
-    }
-  }, [hero])
   return (
     <div className="deck-stats">
       <div className="deck-tools">
@@ -202,17 +187,12 @@ export function Decks(props: DeckProps) {
         {ignoreOrder ? '相同组成合并，按卡牌 ID 排列' : '按上场顺序统计'}，保留重复牌和普通攻击。占比以本轮{' '}
         {format(views)} 个第一名视角为分母。
       </p>
-      {data ? (
-        <DeckList
-          key={[version, round, exact, ignoreOrder].join(':')}
-          {...props}
-          data={data}
-          exact={exact}
-          ignoreOrder={ignoreOrder}
-        />
-      ) : (
-        <p>{failed ? '无法解压卡组数据，请使用新版浏览器。' : '正在读取卡组…'}</p>
-      )}
+      <DeckList
+        key={[version, round, exact, ignoreOrder].join(':')}
+        {...props}
+        exact={exact}
+        ignoreOrder={ignoreOrder}
+      />
     </div>
   )
 }

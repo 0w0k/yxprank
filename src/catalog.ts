@@ -1,4 +1,5 @@
 import names from '../data/names.json' with { type: 'json' }
+import effects from '../data/effects.json' with { type: 'json' }
 import { cardInfo } from './replay.ts'
 
 declare const __ART_FILES__: string[]
@@ -14,9 +15,11 @@ export const character = lookup(names.characters)
 export const career = lookup(names.careers)
 export const sect = lookup(names.sects)
 export const realm = lookup({ 1: '炼气', 2: '筑基', 3: '金丹', 4: '元婴', 5: '化神', 6: '返虚' })
-export const talent = lookup({ ...names.talents, 0: '未记录选中仙命' })
-export const strategy = lookup(names.strategies)
+export const talent = lookup({ ...effects.talentNames, ...names.talents, 0: '未记录选中仙命' })
+const strategyLabel = lookup({ ...effects.strategyNames, ...names.strategies })
 export const npc = lookup(names.npcs)
+export const strategy = (id: number) => (id < 1000 ? `跳过 · ${npc(id)}` : strategyLabel(id))
+export const visitor = (id: number) => npc((effects.visitors as Record<number, number>)[id] ?? id)
 
 const baseName = lookup(names.cards)
 const related: Record<number, number> = names.relatedArt

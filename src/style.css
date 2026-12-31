@@ -271,3 +271,17 @@ main { padding: 0 var(--pad) 1.1rem; width: 100%; max-width: 1540px; margin: 0 a
   .summary { font-size: .85rem; }
   .meta { font-size: .79rem; }
 }
+
+.game-icon { cursor:help; }
+.avatar .game-icon { margin:0; }
+.deck-card b { pointer-events:none; }
+.effect-tip {
+  position:fixed; z-index:1000; pointer-events:none;
+  width:min(22rem, calc(100vw - 16px)); padding:.9rem 1rem;
+  border:1px solid #41665c; border-radius:10px; background:#142f2b; color:#f6fffc;
+  box-shadow:0 8px 26px #09251f36; font-size:.92rem; line-height:1.6; overflow-wrap:anywhere;
+}
+.effect-tip strong { color:#ffdfa4; font-size:1.1rem; }
+.effect-tip small { color:#bbdad0; display:block; }
+.effect-tip div { padding-top:.48em; margin-top:.45em; border-top:1px solid #47655f; white-space:pre-line; }
+.effect-tip div + small { margin-top:.5em; }

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { GameIcon } from '../GameIcon.tsx'
 import { ArrowDownUp } from 'lucide-react'
-import { all, columns, format, percent, report, versionLabel, versions, type Category } from './model.ts'
+import { columns, format, percent, type Hero, versionLabel, versions, type Category } from './model.ts'
 
-function rate(heroId: number, section: Category, item: number, version: string) {
-  const stats = (version ? report.versions[version]! : all).heroes[heroId]
+import { summarize, filterGames, type Filters, type Samples } from './samples.ts'
+
+function rate(stats: Hero | undefined, section: Category, item: number) {
   if (!stats) return { numerator: 0, denominator: 0, ratio: null }
   const row = stats[section][item]
   const numerator = row?.[1] ?? 0
@@ -13,17 +14,26 @@ function rate(heroId: number, section: Category, item: number, version: string) 
 }
 
 interface Props {
-  heroId: number
+  stats: Hero
+  samples: Samples
+  filters: Filters
   category: Category
   items: { id: number; label: string }[]
 }
 
-export function Comparison({ heroId, category, items }: Props) {
+export function Comparison({ stats, samples, filters, category, items }: Props) {
+  const byVersion = useMemo(
+    () =>
+      Object.fromEntries(
+        versions.map((key) => [key, summarize(filterGames(samples[key] ?? [], filters)).stats]),
+      ),
+    [samples, filters],
+  )
   const [sort, setSort] = useState({ index: 0, desc: true })
   const keys = ['', ...versions]
   const rows = items.map((item) => ({
     ...item,
-    rates: keys.map((key) => rate(heroId, category, item.id, key)),
+    rates: keys.map((key) => rate(key ? byVersion[key] : stats, category, item.id)),
   }))
   rows.sort((a, b) => {
     const x = a.rates[sort.index]!,

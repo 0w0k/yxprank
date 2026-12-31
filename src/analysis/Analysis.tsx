@@ -3,11 +3,11 @@ import { ArrowLeft, ChevronDown, ChevronRight, CircleHelp, Download, Search } fr
 import { Avatar } from '../Avatar.tsx'
 import { GameIcon } from '../GameIcon.tsx'
 import { saveCsv } from './csv.ts'
-import { cardName, character, talent } from '../catalog.ts'
+import { cardName, character, talent, strategy } from '../catalog.ts'
 import { dateTime } from '../replay.ts'
 import { Comparison } from './Comparison.tsx'
 import { Timeline } from './Timeline.tsx'
-import { timelineCsv, strategyName } from './timelineReport.ts'
+import { timelineCsv } from './timelineReport.ts'
 import {
   all,
   categories,
@@ -22,17 +22,20 @@ import {
   type Category,
   type Hero,
 } from './model.ts'
+import { DetailFilters } from './Filters.tsx'
+import type { Filters, Samples, Summary } from './samples.ts'
+import { useDetail, filterLabel } from './useDetail.ts'
 import './analysis.css'
 
 const labels = {
   cards: cardName,
   talents: talent,
-  strategies: strategyName,
+  strategies: strategy,
 }
 
 const help = {
   talents: '末轮持有率按该角色全部视角计算。首轮后新增指首轮未持有、末轮持有的视角数。',
-  strategies: '选择率 = 选择次数 ÷ 提供次数。同一选择轮只统计一次。# 为特殊选项 ID，旁列对应修道者。',
+  strategies: '选择率 = 选择次数 ÷ 提供次数。同一选择轮只统计一次。跳过选项按修道者区分。',
   cards:
     '统计已解锁牌位，合并同牌不同等级。同轮重复上场只计一轮，张次按实际数量计。末轮上场率按该角色全部视角计算。',
 }
@@ -51,7 +54,7 @@ function Scope({ data }: { data: typeof all }) {
     <details className="scope">
       <summary>
         <span>
-          仅第一名视角 · {format(samples)} 局 · {format(rounds)} 轮
+          全角色 · 仅第一名视角 · {format(samples)} 局 · {format(rounds)} 轮
         </span>
         <span className="bias">包含第一名玩家输掉的轮次</span>
         <span>
@@ -194,10 +197,10 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
 }
 
 const isRate = (title: string) => title.endsWith('率')
-function exportCsv(heroes: HeroRow[], version: string, timeline: boolean) {
+function exportCsv(heroes: HeroRow[], version: string, label: string, rounds?: Summary['rounds']) {
   const suffix = heroes.length === 1 ? character(heroes[0]!.id) : '全角色'
-  const rows = timeline ? timelineCsv(heroes[0]!.id, version) : rankingCsv(heroes, version)
-  saveCsv(`${versionLabel(version)}-${suffix}${timeline ? '-逐轮' : ''}`, rows)
+  const rows = rounds ? timelineCsv(heroes[0]!.id, version, rounds) : rankingCsv(heroes, version)
+  saveCsv([versionLabel(version), suffix, label, rounds && '逐轮'].filter(Boolean).join('-'), rows)
 }
 
 function rankingCsv(heroes: HeroRow[], version: string) {
@@ -223,7 +226,17 @@ function rankingCsv(heroes: HeroRow[], version: string) {
   return rows
 }
 
-function Ranking({ stats, category, heroId }: { stats: Hero; category: Category; heroId: number }) {
+function Ranking({
+  stats,
+  category,
+  samples,
+  filters,
+}: {
+  stats: Hero
+  category: Category
+  samples?: Samples
+  filters: Filters
+}) {
   const [compare, setCompare] = useState(false)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState({ index: category === 'strategies' ? 1 : 0, desc: true })
@@ -247,7 +260,7 @@ function Ranking({ stats, category, heroId }: { stats: Hero; category: Category;
     <>
       <div className="rank-tools">
         <small>{help[category]}</small>
-        {stats === all.heroes[heroId] && (
+        {samples && (
           <button
             className="outline compare-toggle"
             aria-pressed={compare}
@@ -270,8 +283,8 @@ function Ranking({ stats, category, heroId }: { stats: Hero; category: Category;
           />
         </label>
       </div>
-      {compare ? (
-        <Comparison heroId={heroId} category={category} items={items} />
+      {compare && samples ? (
+        <Comparison stats={stats} filters={filters} samples={samples} category={category} items={items} />
       ) : (
         <div className="scroll-table">
           <table className="rank-table">
@@ -342,8 +355,12 @@ export function Analysis() {
     id: heroes[0]!.id,
     category: 'timeline',
   }))
-  const stats = selected && data.heroes[selected.id]
+  const [filters, setFilters] = useState<Filters>({})
+  const { detail, failed } = useDetail(selected?.id, version, filters)
+  const stats = detail?.stats
+  const label = filterLabel(filters)
   function open(next?: Selection) {
+    setFilters({})
     setSelected(next)
     window.scrollTo(0, 0)
   }
@@ -370,23 +387,28 @@ export function Analysis() {
         </label>
         <button
           className="outline export"
-          disabled={!heroes.length}
+          disabled={!heroes.length || (!!selected && !stats?.samples)}
           onClick={() =>
             exportCsv(
-              selected && stats ? heroes.filter((h) => h.id === selected.id) : heroes,
+              selected && stats ? [{ id: selected.id, stats }] : heroes,
               version,
-              Boolean(stats && selected?.category === 'timeline'),
+              label,
+              selected?.category === 'timeline' ? detail?.rounds : undefined,
             )
           }
         >
           <Download />
-          {stats && selected?.category === 'timeline' ? '逐轮 CSV' : '导出 CSV'}
+          {selected?.category === 'timeline' ? '逐轮 CSV' : '导出 CSV'}
         </button>
       </div>
       <Scope data={data} />
       {!heroes.length ? (
         <p>这个版本暂时没有满足条件的第一名视角。</p>
-      ) : selected && stats ? (
+      ) : selected && (!detail || !stats) ? (
+        <p className="note">
+          {failed ? '无法读取角色数据，请刷新页面或使用新版浏览器。' : '正在读取角色数据…'}
+        </p>
+      ) : selected && detail && stats ? (
         <section className="panel">
           <div className="profile">
             <button className="outline" onClick={() => open()}>
@@ -405,11 +427,14 @@ export function Analysis() {
                 </option>
               ))}
             </select>
-            <span>
-              {format(stats.samples)} 个视角 · {format(stats.rounds)} 轮 · 样本轮胜率{' '}
-              {percent(stats.wins / stats.rounds)}
+            <span aria-live="polite">
+              {label && '命中 '}
+              {format(stats.samples)}
+              {label && ' / ' + format(detail.source.length)} 个视角 · {format(stats.rounds)} 轮 · 样本轮胜率{' '}
+              {stats.rounds ? percent(stats.wins / stats.rounds) : '—'}
             </span>
           </div>
+          <DetailFilters filters={filters} source={detail.source} onChange={setFilters} />
           <div className="tabs">
             <button
               aria-pressed={selected.category === 'timeline'}
@@ -427,13 +452,16 @@ export function Analysis() {
               </button>
             ))}
           </div>
-          {selected.category === 'timeline' ? (
-            <Timeline hero={selected.id} version={version} />
+          {!stats.samples ? (
+            <p className="note">当前条件下没有匹配的对局，请调整筛选或重置。</p>
+          ) : selected.category === 'timeline' ? (
+            <Timeline hero={selected.id} version={version} detail={detail} filterLabel={label} />
           ) : (
             <Ranking
               key={selected.category + version}
               stats={stats}
-              heroId={selected.id}
+              samples={version ? undefined : detail.data}
+              filters={filters}
               category={selected.category}
             />
           )}
