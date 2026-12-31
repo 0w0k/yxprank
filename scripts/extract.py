@@ -10,7 +10,7 @@ from download import download
 
 SEASON = 10
 MIN_SCORE = 4500
-OUTPUT = Path('.cache/reduced') / f'v2-{SEASON}-{MIN_SCORE}-p0'
+OUTPUT = Path('.cache/reduced') / f'v3-{SEASON}-{MIN_SCORE}-p0'
 
 
 def view_path(entry):
@@ -63,7 +63,7 @@ def reduce_view(game, placement):
                              dao=hand.get('daoYunSelectionDatas', [])))
     if not game['roundStats']:
         error = 'empty'
-    return dict(code=game['codeId'], placement=placement, uid=uid, hero=hero,
+    return dict(code=game['codeId'], placement=placement, uid=uid, hero=hero, career=game.get('career', 0),
                 version=game['version'], score=game['beginRankScore'], mode=game['gameMode'],
                 start=game['beginTs'], error=error, rounds=[] if error else rounds,
                 progress=[] if error else progress)

@@ -3,7 +3,6 @@ from base64 import b64encode
 from bisect import bisect_right
 from collections import Counter, defaultdict
 import gzip
-import json
 
 import msgspec
 import zstandard
@@ -34,6 +33,7 @@ def round_stats():
 
 
 def add_timeline(timeline, view):
+    rounds = []
     previous = set()
     prior_state = {}
     level = 1
@@ -62,15 +62,19 @@ def add_timeline(timeline, view):
         level = state['level']
 
         # Talent choice IDs denote realms. A player may make several choices in one round.
+        picks = []
         for choice in state['talents']:
             if choice['id'] not in seen_realms:
                 seen_realms.add(choice['id'])
                 row['picks'][choice['selected']] += 1
+                picks.append(choice['selected'])
         held = set(talents)
         row['held'].update(held)
         row['gained'].update(held - previous)
         previous = held
         row['cards'].update({card_family(card) for card in board})
+        # Anonymous round tuple shared with src/analysis/samples.ts.
+        rounds.append([int(won), state['exp'], state['life'], level, uses, talents, board, picks])
 
         # These lists persist. The key is the event round, even if the record changes later.
         for choice in choices:
@@ -78,6 +82,7 @@ def add_timeline(timeline, view):
         for choice in state['dao']:
             dao[choice['id']] = choice['selected']
 
+    strategies = []
     for number, choice in decisions.items():
         if not 1 <= number <= len(view['rounds']):
             raise ValueError(f"Invalid strategy round in {view['code']}")
@@ -85,6 +90,7 @@ def add_timeline(timeline, view):
         row['totals']['strategies'] += 1
         offers = set(choice['pendings'])
         row['offers'].update(offers)
+        strategies.append([number, choice['selected'], sorted(offers)])
         if choice['selected'] in offers:
             row['strategies'][choice['selected']] += 1
     for number, selected in dao.items():
@@ -92,23 +98,22 @@ def add_timeline(timeline, view):
             raise ValueError(f"Invalid Dao Yun round in {view['code']}")
         timeline[number]['totals']['dao'] += 1
         timeline[number]['dao'][selected] += 1
+    return dict(career=view.get('career', 0), strategies=strategies, dao=list(dao.items()), rounds=rounds)
 
 
 def build(report, paths):
     if report.get('battleRank') != 0:
         raise ValueError('Expected a first-place report')
     result = {v: defaultdict(lambda: defaultdict(round_stats)) for v in report['versions']}
-    boards = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    samples = defaultdict(lambda: defaultdict(list))
     decoder = zstandard.ZstdDecompressor()
     for path in paths:
         data = msgspec.json.decode(decoder.decompress(path.read_bytes()))
         for version in result.keys() & data['counts'].keys():
             views = (v for v in data['views'] if v['version'] == version)
             for view in unique_views(views, Counter()):
-                add_timeline(result[version][view['hero']], view)
-                rounds = boards[view['hero']][version]
-                for number, won, _, cards, _ in view['rounds']:
-                    rounds[number].append([int(won), *cards])
+                sample = add_timeline(result[version][view['hero']], view)
+                samples[view['hero']][version].append(msgspec.Raw(msgspec.json.encode(sample)))
 
     for version, data in report['versions'].items():
         for hero, stats in data['heroes'].items():
@@ -116,13 +121,10 @@ def build(report, paths):
             if (rows[1]['totals']['views'] != stats['samples']
                     or sum(r['totals']['views'] for r in rows.values()) != stats['rounds']):
                 raise ValueError(f'Inconsistent samples for {version} / {hero}')
-    return dict(revision=report['revision'], battleRank=0, versions=result), boards
+    return dict(revision=report['revision'], battleRank=0, versions=result), samples
 
 
-def pack_boards(versions):
-    """Keep exact card order, levels, empty attacks and outcome. Inflate only the selected hero."""
-    for rounds in versions.values():
-        for records in rounds.values():
-            records.sort()
-    raw = json.dumps(versions, separators=(',', ':'), sort_keys=True).encode()
+def pack_samples(versions):
+    """Keep one compressed payload per hero without UID, game code or player names."""
+    raw = msgspec.json.encode(versions)
     return b64encode(gzip.compress(raw, compresslevel=4, mtime=0)).decode('ascii')

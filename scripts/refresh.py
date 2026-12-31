@@ -9,7 +9,7 @@ import msgspec
 from analysis import aggregate, version_key, PATCH_COUNT
 from download import CACHE, discover, download
 from extract import extract, first_place, view_path, MIN_SCORE, OUTPUT, SEASON
-from timeline import build, pack_boards
+from timeline import build, pack_samples
 
 BATCH = 16
 
@@ -65,9 +65,9 @@ def refresh(revision, workers):
         print(version, data['firstBucket'], data['lastBucket'], data['audit'], flush=True)
     report = dict(revision=entries[0]['revision'], seasonMec=SEASON, threshold=MIN_SCORE,
                   battleRank=0, archives=len(entries), versions=versions)
-    timeline, boards = build(report, paths)
-    packed = {hero: pack_boards(rows) for hero, rows in boards.items()}
-    files = dict(analysis=report, timeline=timeline, boards=packed, recent=recent(entries))
+    timeline, samples = build(report, paths)
+    packed = {hero: pack_samples(rows) for hero, rows in samples.items()}
+    files = dict(analysis=report, timeline=timeline, samples=packed, recent=recent(entries))
     for name, payload in files.items():
         path = Path('data') / f'{name}.json'
         temp = path.with_suffix('.part')

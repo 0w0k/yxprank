@@ -63,9 +63,10 @@ class AnalysisTest(unittest.TestCase):
                     privateData=dict(usedCards=[7, 0, 0], unlockGrids=2,
                                      replaceCardChance=1, replaceCardChanceLimit=25))
         other = dict(publicData=dict(uid='B', characterId=2))
-        game = dict(uid='A', charId=1, version='1', codeId=1, beginRankScore=4501,
+        game = dict(uid='A', charId=1, career=6, version='1', codeId=1, beginRankScore=4501,
                     gameMode=2, beginTs=0, roundStats=[dict(round=1, p1=other, p2=main, winerId='A')])
         view = reduce_view(game, 0)
+        self.assertEqual(view['career'], 6)
         self.assertEqual(view['rounds'][0], [1, True, [10], [7, 0], []])
         self.assertEqual(view['progress'][0]['exchanges'], 1)
         self.assertEqual(view['progress'][0]['exchangeLimit'], 25)
@@ -86,11 +87,15 @@ class AnalysisTest(unittest.TestCase):
         opening = dict(level=1, exp=1, life=100, talents=[], dao=[])
         advanced = dict(opening, level=3, talents=[dict(id=2, selected=41), dict(id=3, selected=42)],
                         dao=[dict(id=2, selected=27)])
-        add_timeline(rows, dict(rounds=[
+        sample = add_timeline(rows, dict(career=1, code=123, uid='A', rounds=[
             [1, True, [40], [0], [pick]],
             [2, False, [40, 41, 42], [1000001, 1010001], [pick]],
             [3, True, [40, 41, 42], [0], [pick]],
         ], progress=[opening, advanced, advanced]))
+        self.assertEqual(set(sample), {'career', 'rounds', 'dao', 'strategies'})
+        self.assertEqual(sample['career'], 1)
+        self.assertEqual(sample['strategies'], [[1, 20, [20, 21]]])
+        self.assertEqual(sample['rounds'][1][-1], [41, 42])
         self.assertEqual(rows[1]['strategies'], {20: 1})
         self.assertEqual(rows[2]['strategies'], {})
         self.assertEqual(rows[2]['totals']['advanced'], 1)
