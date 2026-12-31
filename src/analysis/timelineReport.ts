@@ -1,7 +1,7 @@
 import raw from '../../data/timeline.json?raw'
 import { cardName, character, npc, realm, strategy, talent } from '../catalog.ts'
 import { report, versionLabel } from './model.ts'
-import { poolRounds, type Timelines } from './timeline.ts'
+import { averageExchanges, poolRounds, type Timelines } from './timeline.ts'
 
 const data: { revision: string; battleRank: number; versions: Timelines } = JSON.parse(raw)
 if (data.battleRank !== 0 || data.revision !== report.revision) throw new Error('逐轮数据与第一名样本不一致')
@@ -18,6 +18,9 @@ export function timelineCsv(hero: number, version: string) {
       '胜场',
       '修为合计',
       '命元合计',
+      '估算换牌总次数',
+      '换牌有效视角数',
+      '平均换牌次数（估算）',
       '事件',
       'ID',
       '名称',
@@ -27,8 +30,19 @@ export function timelineCsv(hero: number, version: string) {
     ],
   ]
   for (const stats of roundsFor(hero, version)) {
-    const { views, wins, exp, life } = stats.totals
-    const fields = [versionLabel(version), character(hero), stats.round, views, wins, exp, life]
+    const { views, wins, exp, life, estimatedExchanges, exchangeSamples } = stats.totals
+    const fields = [
+      versionLabel(version),
+      character(hero),
+      stats.round,
+      views,
+      wins,
+      exp,
+      life,
+      exchangeSamples ? estimatedExchanges : '',
+      exchangeSamples,
+      averageExchanges(stats.totals) ?? '',
+    ]
     const append = (
       title: string,
       counts: Record<number, number>,

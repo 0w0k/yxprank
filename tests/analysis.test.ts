@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import type { Hero } from '../src/analysis/model.ts'
-import { poolRounds, type Timelines } from '../src/analysis/timeline.ts'
+import { averageExchanges, poolRounds, type Timelines } from '../src/analysis/timeline.ts'
 
 interface Patch {
   heroes: Record<string, Hero>
@@ -58,11 +58,47 @@ test('Jian Kuang Liu Zhuan is counted once per offer, matching final selections'
   if (fixture) assert.deepEqual(fixture.heroes[1000001]!.strategies[31001], [128, 84, 84])
 })
 
+test('exchange means pool eligible views across patches, including zero uses', () => {
+  const patch = (estimatedExchanges: number, exchangeSamples: number) => ({
+    1: {
+      1: {
+        totals: {
+          views: 4,
+          wins: 0,
+          exp: 0,
+          life: 0,
+          advanced: 0,
+          strategies: 0,
+          dao: 0,
+          estimatedExchanges,
+          exchangeSamples,
+        },
+        realms: {},
+        breakthroughs: {},
+        picks: {},
+        held: {},
+        gained: {},
+        strategies: {},
+        offers: {},
+        dao: {},
+        cards: {},
+      },
+    },
+  })
+  const data = { a: patch(6, 1), b: patch(0, 3), c: patch(0, 0) }
+  const mean = (version: string) => averageExchanges(poolRounds(data, 1, version)[0]!.totals)
+  assert.equal(mean('a'), 6)
+  assert.equal(mean('b'), 0)
+  assert.equal(mean('c'), null)
+  assert.equal(mean(''), 1.5)
+})
+
 test('rounds reconcile with every character and version, including late rounds', () => {
   const { versions: timelines }: { versions: Timelines } = JSON.parse(
     readFileSync('data/timeline.json', 'utf8'),
   )
   let decisions = 0
+  let exchanges = 0
   for (const [version, patch] of Object.entries(versions)) {
     for (const [hero, stats] of Object.entries(patch.heroes)) {
       const rows = poolRounds(timelines, Number(hero), version)
@@ -79,6 +115,9 @@ test('rounds reconcile with every character and version, including late rounds',
         assert.equal(round, i + 1)
         assert.ok(totals.views <= (rows[i - 1]?.totals.views ?? stats.samples))
         decisions += totals.strategies
+        assert.ok(totals.exchangeSamples >= 0 && totals.exchangeSamples <= totals.views)
+        assert.ok(totals.estimatedExchanges >= 0)
+        exchanges += totals.estimatedExchanges
       })
       for (const [key, ranks, index] of [
         ['held', stats.talents, 2],
@@ -96,6 +135,7 @@ test('rounds reconcile with every character and version, including late rounds',
     }
   }
   assert.ok(decisions > 0)
+  assert.ok(exchanges > 0)
   const pooled = poolRounds(timelines, 2000005, '')
   const samples = Object.values(versions).reduce((n, v) => n + (v.heroes[2000005]?.samples ?? 0), 0)
   assert.equal(pooled[0]?.totals.views ?? 0, samples)

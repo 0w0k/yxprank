@@ -358,13 +358,16 @@ export function Analysis() {
               ` · ${dateTime(data.start).slice(0, 10)} 至 ${dateTime(data.end).slice(0, 10)}`}
           </p>
         </div>
-        <div className="switch">
-          {['', ...versions].map((key) => (
-            <button key={key} aria-pressed={version === key} onClick={() => setVersion(key)}>
-              {versionLabel(key)}
-            </button>
-          ))}
-        </div>
+        <label className="version-picker">
+          <select aria-label="选择版本" value={version} onChange={(event) => setVersion(event.target.value)}>
+            {['', ...versions].map((key) => (
+              <option key={key} value={key}>
+                {versionLabel(key)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={17} aria-hidden="true" />
+        </label>
         <button
           className="outline export"
           disabled={!heroes.length}

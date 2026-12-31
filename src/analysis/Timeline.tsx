@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Swords, Sprout, ScrollText, Layers3 } from '
 import { roundsFor, strategyName } from './timelineReport.ts'
 import { cardName, realm, talent } from '../catalog.ts'
 import { format, percent } from './model.ts'
-import { type RoundStats } from './timeline.ts'
+import { averageExchanges, type RoundStats } from './timeline.ts'
 import { GameIcon } from '../GameIcon.tsx'
 import { Decks } from './Decks.tsx'
 import type { Category } from './model.ts'
@@ -202,13 +202,14 @@ export function Timeline({ hero, version }: { hero: number; version: string }) {
     <div className="lifecycle">
       <div className="round-index">
         <h3>
-          对局进程 <small>共 {rounds.length} 轮 · 各事件发生比例</small>
+          对局进程 <small>共 {rounds.length} 轮 · 换牌次数为估算值</small>
         </h3>
         <div className="round-labels">
           <span>轮次</span>
           <span>突破</span>
           <span>百家之道</span>
           <span>道韵</span>
+          <span>平均换牌</span>
         </div>
         <div className="round-list">
           {rounds.map(({ round: n, totals: t }) => (
@@ -217,10 +218,17 @@ export function Timeline({ hero, version }: { hero: number; version: string }) {
               <Frequency value={t.advanced} views={t.views} />
               <Frequency value={t.strategies} views={t.views} />
               <Frequency value={t.dao} views={t.views} />
+              <span
+                className="exchange-mean"
+                title={`估算换牌 ${format(t.estimatedExchanges)} 次 · ${format(t.exchangeSamples)} 个有效视角`}
+              >
+                {averageExchanges(t)?.toFixed(2) ?? '—'}
+              </span>
             </button>
           ))}
         </div>
         <p>每轮以到达该轮的主视角为分母。突破多境仍计一个视角，仙命选择按首次记录的轮次统计。</p>
+        <p>平均换牌按剩余次数和每轮自然补充量估算，包含换牌 0 次的对局。额外奖励可能使估算偏低。</p>
       </div>
       <div className="round-body">
         <div className="round-title">

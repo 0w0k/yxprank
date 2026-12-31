@@ -1,5 +1,14 @@
 type Counts = Record<number, number>
-type Metric = 'views' | 'wins' | 'life' | 'exp' | 'advanced' | 'strategies' | 'dao'
+type Metric =
+  | 'views'
+  | 'wins'
+  | 'life'
+  | 'exp'
+  | 'advanced'
+  | 'strategies'
+  | 'dao'
+  | 'estimatedExchanges'
+  | 'exchangeSamples'
 type Category =
   | 'realms'
   | 'breakthroughs'
@@ -13,6 +22,10 @@ type Category =
 export type RoundStats = Record<Category, Counts> & { totals: Record<Metric, number> }
 type Rounds = Record<number, RoundStats>
 export type Timelines = Record<string, Record<number, Rounds>>
+
+export function averageExchanges({ estimatedExchanges, exchangeSamples }: RoundStats['totals']) {
+  return exchangeSamples ? estimatedExchanges / exchangeSamples : null
+}
 
 export function poolRounds(data: Timelines, hero: number, version: string) {
   const result: Rounds = {}
@@ -37,6 +50,8 @@ export function poolRounds(data: Timelines, hero: number, version: string) {
     totals.advanced ??= 0
     totals.strategies ??= 0
     totals.dao ??= 0
+    totals.estimatedExchanges ??= 0
+    totals.exchangeSamples ??= 0
     return { round: Number(round), ...stats }
   })
 }
