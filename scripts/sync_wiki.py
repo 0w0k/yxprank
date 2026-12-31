@@ -159,4 +159,3 @@ if __name__ == '__main__':
     overlay = compile_wiki(source, Path('public/wiki'))
     Path('.cache').mkdir(exist_ok=True)
     Path('.cache/wiki.json').write_text(json.dumps(overlay, ensure_ascii=False), encoding='utf8')
-

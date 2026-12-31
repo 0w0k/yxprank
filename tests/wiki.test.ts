@@ -24,4 +24,3 @@ test('Wiki overlay preserves level, realm and strategy IDs and ships local WebP 
     assert.ok(existsSync('public/wiki/' + file), file)
   }
 })
-
