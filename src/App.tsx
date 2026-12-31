@@ -20,7 +20,7 @@ function Header() {
           <rect x="13" y="4" width="17" height="29" rx="3" fill="white" transform="rotate(5 21 18)" />
           <rect x="24" y="8" width="16" height="28" rx="3" fill="white" transform="rotate(19 32 22)" />
         </svg>
-        弈仙复盘
+        弈仙牌入门助手
       </div>
       <span className="season" title={`seasonMec = ${source.seasonMec}`}>
         第 {source.season} 赛季<span> · 百家之道</span>

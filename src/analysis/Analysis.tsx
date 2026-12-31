@@ -376,13 +376,36 @@ export function Analysis() {
   return (
     <main className="analysis">
       <div className="report-head">
-        <div>
-          <h1>角色分析</h1>
-          <p>
-            百家之道 · 开局天梯分 &gt; {report.threshold}
-            {heroes.length > 0 &&
-              ` · ${dateTime(data.start).slice(0, 10)} 至 ${dateTime(data.end).slice(0, 10)}`}
-          </p>
+        <div className="hero-choice">
+          <h1>
+            <label htmlFor="hero">选择你的角色</label>
+          </h1>
+          <div className="hero-picker">
+            {selected && <Avatar id={selected.id} />}
+            <select
+              id="hero"
+              value={selected?.id ?? ''}
+              disabled={!heroes.length}
+              onChange={(e) =>
+                setSelected({ id: Number(e.target.value), category: selected?.category ?? 'timeline' })
+              }
+            >
+              {!selected && (
+                <option value="" disabled>
+                  角色总览
+                </option>
+              )}
+              {selected && !data.heroes[selected.id] && (
+                <option value={selected.id}>{character(selected.id)}</option>
+              )}
+              {heroes.map(({ id }) => (
+                <option key={id} value={id}>
+                  {character(id)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={18} aria-hidden="true" />
+          </div>
         </div>
         <label className="version-picker">
           <select aria-label="选择版本" value={version} onChange={(event) => setVersion(event.target.value)}>
@@ -415,7 +438,6 @@ export function Analysis() {
               : '导出 CSV'}
         </button>
       </div>
-      <Scope data={data} />
       {!heroes.length ? (
         <p>这个版本暂时没有满足条件的第一名视角。</p>
       ) : selected && (!detail || !stats) ? (
@@ -429,18 +451,6 @@ export function Analysis() {
               <ArrowLeft />
               角色总览
             </button>
-            <Avatar id={selected.id} />
-            <select
-              aria-label="切换角色"
-              value={selected.id}
-              onChange={(e) => setSelected({ ...selected, id: Number(e.target.value) })}
-            >
-              {heroes.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {character(h.id)}
-                </option>
-              ))}
-            </select>
             <span aria-live="polite">
               {label && '命中 '}
               {format(stats.samples)}
@@ -491,6 +501,14 @@ export function Analysis() {
       ) : (
         <Overview heroes={heroes} open={open} />
       )}
+      <footer className="report-footer">
+        <p>
+          百家之道 · 开局天梯分 &gt; {report.threshold}
+          {heroes.length > 0 &&
+            ` · ${dateTime(data.start).slice(0, 10)} 至 ${dateTime(data.end).slice(0, 10)}`}
+        </p>
+        <Scope data={data} />
+      </footer>
     </main>
   )
 }
