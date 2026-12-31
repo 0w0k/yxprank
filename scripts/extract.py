@@ -10,7 +10,8 @@ from download import download
 
 SEASON = 10
 MIN_SCORE = 4500
-OUTPUT = Path('.cache/reduced') / f'v4-{SEASON}-{MIN_SCORE}-p0'
+RANKED = 3
+OUTPUT = Path('.cache/reduced') / f'v5-{SEASON}-{MIN_SCORE}-p0-mode{RANKED}'
 
 
 def view_path(entry):
@@ -22,6 +23,7 @@ class Header(msgspec.Struct):
     battleRank: int | None = None
     version: str = ''
     seasonMec: int = 0
+    gameMode: int | None = None
     beginRankScore: int | None = None
 
 
@@ -32,9 +34,12 @@ class Envelope(msgspec.Struct):
 header = msgspec.json.Decoder(Envelope)
 
 
+def ranked_winner(info):
+    return info.seasonMec == SEASON and info.battleRank == 0 and info.gameMode == RANKED
+
+
 def qualifies(info):
-    return (info.seasonMec == SEASON and info.battleRank == 0
-            and info.beginRankScore is not None and info.beginRankScore > MIN_SCORE)
+    return ranked_winner(info) and info.beginRankScore is not None and info.beginRankScore > MIN_SCORE
 
 
 def reduce_view(game, placement):
@@ -78,7 +83,7 @@ def first_place(path):
                     continue
                 raw = archive.extractfile(entry).read()
                 info = header.decode(raw).data
-                if info.seasonMec != SEASON or info.battleRank != 0:
+                if not ranked_winner(info):
                     continue
                 code, _ = Path(entry.name).stem.split('_p')
                 if int(code) != info.codeId:

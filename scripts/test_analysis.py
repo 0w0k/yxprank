@@ -48,13 +48,17 @@ class AnalysisTest(unittest.TestCase):
         self.assertTrue(past_window(rows + older))
         self.assertFalse(past_window(rows + older + [{'1.8.8': 1, '1.8.7': 2}]))
 
+    def test_only_ranked_games(self):
+        for mode in (None, 0, 1, 2, 4):
+            self.assertFalse(qualifies(Header(1, battleRank=0, gameMode=mode, seasonMec=10, beginRankScore=5200)))
+
     def test_strict_threshold_and_season(self):
         for score in (None, 0, 4500):
-            self.assertFalse(qualifies(Header(1, battleRank=0, seasonMec=10, beginRankScore=score)))
-        self.assertFalse(qualifies(Header(1, battleRank=0, seasonMec=9, beginRankScore=5200)))
+            self.assertFalse(qualifies(Header(1, battleRank=0, gameMode=3, seasonMec=10, beginRankScore=score)))
+        self.assertFalse(qualifies(Header(1, battleRank=0, gameMode=3, seasonMec=9, beginRankScore=5200)))
         for rank in (None, 1, 7):
-            self.assertFalse(qualifies(Header(1, battleRank=rank, seasonMec=10, beginRankScore=5200)))
-        self.assertTrue(qualifies(Header(1, battleRank=0, seasonMec=10, beginRankScore=4501)))
+            self.assertFalse(qualifies(Header(1, battleRank=rank, gameMode=3, seasonMec=10, beginRankScore=5200)))
+        self.assertTrue(qualifies(Header(1, battleRank=0, gameMode=3, seasonMec=10, beginRankScore=4501)))
 
     def test_presence_and_copy_counts(self):
         stats = group()

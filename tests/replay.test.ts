@@ -13,6 +13,7 @@ test('daily sample contains ten distinct recent first-place games in descending 
   assert.equal(new Set(recent.map((r) => r.game.codeId)).size, 10)
   for (const [i, { game }] of recent.entries()) {
     assert.equal(game.seasonMec, 10)
+    assert.equal(game.gameMode, 3)
     assert.equal(game.battleRank, 0)
     if (i) assert.ok(game.beginTs <= recent[i - 1]!.game.beginTs)
   }

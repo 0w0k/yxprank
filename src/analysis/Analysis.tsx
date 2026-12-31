@@ -49,13 +49,13 @@ function auditSummary(data: typeof all) {
 }
 
 function Scope({ data }: { data: typeof all }) {
-  const { audit, modes } = data
+  const { audit } = data
   const { samples, rounds } = auditSummary(data)
   return (
     <details className="scope">
       <summary>
         <span>
-          全角色 · 仅第一名视角 · {format(samples)} 局 · {format(rounds)} 轮
+          全角色 · 仅天梯第一名视角 · {format(samples)} 局 · {format(rounds)} 轮
         </span>
         <span className="bias">包含第一名玩家输掉的轮次</span>
         <span>
@@ -66,8 +66,7 @@ function Scope({ data }: { data: typeof all }) {
       </summary>
       <div>
         <p>
-          按开局天梯分 beginRankScore 严格大于 {report.threshold} 筛选。模式包含天梯 {format(modes[3] ?? 0)}
-          、练习 {format(modes[2] ?? 0)}、切磋 {format(modes[1] ?? 0)} 个视角。
+          仅统计天梯模式（gameMode = {report.gameMode}），开局天梯分 beginRankScore 严格大于 {report.threshold}。
         </p>
         <p>
           符合分数的 {format(audit.passing ?? 0)} 份文件中，排除身份不一致 {format(audit.identity ?? 0)}{' '}
@@ -503,7 +502,7 @@ export function Analysis() {
       )}
       <footer className="report-footer">
         <p>
-          百家之道 · 开局天梯分 &gt; {report.threshold}
+          百家之道 · 仅天梯 · 开局天梯分 &gt; {report.threshold}
           {heroes.length > 0 &&
             ` · ${dateTime(data.start).slice(0, 10)} 至 ${dateTime(data.end).slice(0, 10)}`}
         </p>

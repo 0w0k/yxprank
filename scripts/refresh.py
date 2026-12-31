@@ -8,7 +8,7 @@ import msgspec
 
 from analysis import aggregate, version_key, PATCH_COUNT
 from download import CACHE, discover, download
-from extract import extract, first_place, view_path, MIN_SCORE, OUTPUT, SEASON
+from extract import extract, first_place, view_path, MIN_SCORE, OUTPUT, RANKED, SEASON
 from timeline import build, pack_samples
 
 BATCH = 16
@@ -36,7 +36,7 @@ def collect(entries, workers):
 
 
 def recent(entries):
-    # The inspection sample keeps its original scope: first place, no score threshold.
+    # The separate inspection sample keeps ranked winners without a score threshold.
     latest = {}
     for index, entry in enumerate(reversed(entries)):
         for info, raw in first_place(download(entry)):
@@ -62,9 +62,11 @@ def refresh(revision, workers):
     paths = [view_path(entry) for entry in entries]
     versions = aggregate(paths)
     for version, data in versions.items():
+        if set(data['modes']) != {RANKED}:
+            raise ValueError(f'Expected ranked games only in {version}')
         print(version, data['firstBucket'], data['lastBucket'], data['audit'], flush=True)
     report = dict(revision=entries[0]['revision'], seasonMec=SEASON, threshold=MIN_SCORE,
-                  battleRank=0, archives=len(entries), versions=versions)
+                  battleRank=0, gameMode=RANKED, archives=len(entries), versions=versions)
     timeline, samples = build(report, paths)
     packed = {hero: pack_samples(rows) for hero, rows in samples.items()}
     files = dict(analysis=report, timeline=timeline, samples=packed, recent=recent(entries))

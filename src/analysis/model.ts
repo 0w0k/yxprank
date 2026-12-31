@@ -29,8 +29,9 @@ export const report: {
   threshold: number
   seasonMec: number
   battleRank: number
+  gameMode: number
 } = JSON.parse(raw)
-if (report.battleRank !== 0) throw new Error('角色分析只接受第一名数据')
+if (report.battleRank !== 0 || report.gameMode !== 3) throw new Error('角色分析只接受天梯第一名数据')
 
 function addCounts(target: number[], values: number[]) {
   values.forEach((value, i) => {

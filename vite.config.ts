@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const iconIndex = 'public/art/icons.json'
-const sampleDir = `samples/v4/${JSON.parse(readFileSync('data/analysis.json', 'utf8')).revision}`
+const sampleDir = `samples/v5/${JSON.parse(readFileSync('data/analysis.json', 'utf8')).revision}`
 
 export default defineConfig(({ mode }) => ({
   base: './',

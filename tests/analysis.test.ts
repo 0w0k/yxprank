@@ -6,6 +6,7 @@ import { averageExchanges, poolRounds, type Timelines } from '../src/analysis/ti
 
 interface Patch {
   heroes: Record<string, Hero>
+  modes: Record<number, number>
   audit: Record<string, number>
 }
 
@@ -14,13 +15,14 @@ const {
   seasonMec,
   threshold,
   battleRank,
-}: { versions: Record<string, Patch>; seasonMec: number; threshold: number; battleRank: number } = JSON.parse(
+  gameMode,
+}: { versions: Record<string, Patch>; seasonMec: number; threshold: number; battleRank: number; gameMode: number } = JSON.parse(
   readFileSync('data/analysis.json', 'utf8'),
 )
 
 test('verified winners reconcile across all five version audits', () => {
   assert.equal(Object.keys(versions).length, 5)
-  assert.deepEqual([seasonMec, threshold, battleRank], [10, 4500, 0])
+  assert.deepEqual([seasonMec, threshold, battleRank, gameMode], [10, 4500, 0, 3])
   let views = 0
   let rounds = 0
   let games = 0
@@ -29,6 +31,7 @@ test('verified winners reconcile across all five version audits', () => {
     const valid = Object.values(heroes).reduce((n, h) => n + h.samples, 0)
     const excluded = ['empty', 'identity', 'duplicates', 'conflict'].reduce((n, k) => n + (audit[k] ?? 0), 0)
     assert.equal(valid + excluded, audit.passing ?? 0)
+    assert.deepEqual(patch.modes, { 3: valid })
     games += audit.games!
     views += valid
     for (const hero of Object.values(heroes)) {
@@ -55,7 +58,7 @@ test('verified winners reconcile across all five version audits', () => {
 
 test('Jian Kuang Liu Zhuan is counted once per offer, matching final selections', () => {
   const fixture = versions['001.0008.0011']
-  if (fixture) assert.deepEqual(fixture.heroes[1000001]!.strategies[31001], [128, 84, 84])
+  if (fixture) assert.deepEqual(fixture.heroes[1000001]!.strategies[31001], [127, 83, 83])
 })
 
 test('exchange means pool eligible views across patches, including zero uses', () => {
