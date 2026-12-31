@@ -9,6 +9,9 @@ type Metric =
   | 'dao'
   | 'estimatedExchanges'
   | 'exchangeSamples'
+  | 'handSamples'
+  | 'handSize'
+  | 'emptyHands'
 type Category =
   | 'realms'
   | 'breakthroughs'
@@ -19,12 +22,23 @@ type Category =
   | 'offers'
   | 'dao'
   | 'cards'
+  | 'hand'
+  | 'handOnly'
+  | 'nextEligible'
+  | 'nextPlayed'
 export type RoundStats = Record<Category, Counts> & { totals: Record<Metric, number> }
 type Rounds = Record<number, RoundStats>
 export type Timelines = Record<string, Record<number, Rounds>>
 
 export function averageExchanges({ estimatedExchanges, exchangeSamples }: RoundStats['totals']) {
   return exchangeSamples ? estimatedExchanges / exchangeSamples : null
+}
+
+export function averageHand({
+  handSize,
+  handSamples,
+}: Pick<RoundStats['totals'], 'handSize' | 'handSamples'>) {
+  return handSamples ? handSize / handSamples : null
 }
 
 export function poolRounds(data: Timelines, hero: number, version: string) {
@@ -52,6 +66,9 @@ export function poolRounds(data: Timelines, hero: number, version: string) {
     totals.dao ??= 0
     totals.estimatedExchanges ??= 0
     totals.exchangeSamples ??= 0
+    totals.handSamples ??= 0
+    totals.handSize ??= 0
+    totals.emptyHands ??= 0
     return { round: Number(round), ...stats }
   })
 }

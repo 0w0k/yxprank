@@ -1,9 +1,17 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Swords, Sprout, ScrollText, Layers3 } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Swords,
+  Sprout,
+  ScrollText,
+  Layers3,
+  GalleryHorizontalEnd,
+} from 'lucide-react'
 import type { Detail } from './useDetail.ts'
 import { cardName, realm, talent, strategy } from '../catalog.ts'
 import { format, percent } from './model.ts'
-import { averageExchanges, type RoundStats } from './timeline.ts'
+import { averageExchanges, averageHand, type RoundStats } from './timeline.ts'
 import { GameIcon } from '../GameIcon.tsx'
 import { Decks } from './Decks.tsx'
 import type { Category } from './model.ts'
@@ -174,6 +182,38 @@ function Battle({
         total={views}
       />
       <h3>
+        <GalleryHorizontalEnd />
+        手牌统计 <small>平均 {averageHand(stats.totals)?.toFixed(2) ?? '—'} 张</small>
+      </h3>
+      {stats.totals.handSamples ? (
+        <>
+          <p className="hand-note">
+            {format(stats.totals.handSamples)} 局有记录，其中 {format(stats.totals.emptyHands)}{' '}
+            局空手。「仅在手」表示这张牌当轮未上场。
+          </p>
+          <div className="break-grid">
+            <Breakdown
+              key={'hand' + stats.round}
+              kind="cards"
+              title="在手牌"
+              counts={stats.hand}
+              label={cardName}
+              total={stats.totals.handSamples}
+            />
+            <Breakdown
+              key={'reserve' + stats.round}
+              kind="cards"
+              title="仅在手"
+              counts={stats.handOnly}
+              label={cardName}
+              total={stats.totals.handSamples}
+            />
+          </div>
+        </>
+      ) : (
+        <p className="hand-note">本轮没有手牌记录。</p>
+      )}
+      <h3>
         <Swords />
         战果 <small>平均剩余命元 {(life / views).toFixed(1)}</small>
       </h3>
@@ -232,6 +272,7 @@ export function Timeline({
           <span>百家之道</span>
           <span>道韵</span>
           <span>平均换牌</span>
+          <span>平均手牌</span>
         </div>
         <div className="round-list">
           {rounds.map(({ round: n, totals: t }) => (
@@ -245,6 +286,12 @@ export function Timeline({
                 title={`估算换牌 ${format(t.estimatedExchanges)} 次 · ${format(t.exchangeSamples)} 个有效视角`}
               >
                 {averageExchanges(t)?.toFixed(2) ?? '—'}
+              </span>
+              <span
+                className="hand-mean"
+                title={`手牌 ${format(t.handSize)} 张 · ${format(t.handSamples)} 个有效视角`}
+              >
+                {averageHand(t)?.toFixed(2) ?? '—'}
               </span>
             </button>
           ))}

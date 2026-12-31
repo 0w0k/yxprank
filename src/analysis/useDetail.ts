@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import raw from '../../data/samples.json?raw'
 import { career, strategy } from '../catalog.ts'
-import { report } from './model.ts'
 import { filterGames, summarize, unpackSamples, type Filters, type Samples } from './samples.ts'
 
 // Keep local builds usable via file:// while Pages downloads only the active hero.
+declare const __SAMPLE_DIR__: string
 const payloads: Record<number, string> | null = import.meta.env.MODE === 'pages' ? null : JSON.parse(raw)
 
 async function loadSamples(hero: number, signal: AbortSignal) {
   if (payloads) return unpackSamples(payloads[hero]!)
-  const response = await fetch(`./samples/${report.revision}/${hero}.bin`, { signal })
+  const response = await fetch(`./${__SAMPLE_DIR__}/${hero}.bin`, { signal })
   if (!response.ok) throw new Error(`Cannot load samples: ${response.status}`)
   return unpackSamples(await response.arrayBuffer())
 }

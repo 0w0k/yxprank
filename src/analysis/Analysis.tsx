@@ -7,7 +7,8 @@ import { cardName, character, talent, strategy } from '../catalog.ts'
 import { dateTime } from '../replay.ts'
 import { Comparison } from './Comparison.tsx'
 import { Timeline } from './Timeline.tsx'
-import { timelineCsv } from './timelineReport.ts'
+import { Hands } from './Hands.tsx'
+import { handCsv, timelineCsv } from './timelineReport.ts'
 import {
   all,
   categories,
@@ -100,7 +101,7 @@ function Highlight({ kind, id, rate }: { kind: Category; id: number; rate: numbe
 
 interface Selection {
   id: number
-  category: Category | 'timeline'
+  category: Category | 'timeline' | 'hands'
 }
 interface HeroRow {
   id: number
@@ -197,10 +198,18 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
 }
 
 const isRate = (title: string) => title.endsWith('率')
-function exportCsv(heroes: HeroRow[], version: string, label: string, rounds?: Summary['rounds']) {
+function exportCsv(
+  heroes: HeroRow[],
+  version: string,
+  label: string,
+  category?: Selection['category'],
+  rounds?: Summary['rounds'],
+) {
   const suffix = heroes.length === 1 ? character(heroes[0]!.id) : '全角色'
-  const rows = rounds ? timelineCsv(heroes[0]!.id, version, rounds) : rankingCsv(heroes, version)
-  saveCsv([versionLabel(version), suffix, label, rounds && '逐轮'].filter(Boolean).join('-'), rows)
+  const report = category === 'hands' ? handCsv : category === 'timeline' ? timelineCsv : undefined
+  const rows = rounds && report ? report(heroes[0]!.id, version, rounds) : rankingCsv(heroes, version)
+  const section = category === 'hands' ? '手牌' : category === 'timeline' ? '逐轮' : ''
+  saveCsv([versionLabel(version), suffix, label, section].filter(Boolean).join('-'), rows)
 }
 
 function rankingCsv(heroes: HeroRow[], version: string) {
@@ -393,12 +402,17 @@ export function Analysis() {
               selected && stats ? [{ id: selected.id, stats }] : heroes,
               version,
               label,
-              selected?.category === 'timeline' ? detail?.rounds : undefined,
+              selected?.category,
+              detail?.rounds,
             )
           }
         >
           <Download />
-          {selected?.category === 'timeline' ? '逐轮 CSV' : '导出 CSV'}
+          {selected?.category === 'hands'
+            ? '手牌 CSV'
+            : selected?.category === 'timeline'
+              ? '逐轮 CSV'
+              : '导出 CSV'}
         </button>
       </div>
       <Scope data={data} />
@@ -451,11 +465,19 @@ export function Analysis() {
                 {categories[key]}
               </button>
             ))}
+            <button
+              aria-pressed={selected.category === 'hands'}
+              onClick={() => setSelected({ ...selected, category: 'hands' })}
+            >
+              手牌统计
+            </button>
           </div>
           {!stats.samples ? (
             <p className="note">当前条件下没有匹配的对局，请调整筛选或重置。</p>
           ) : selected.category === 'timeline' ? (
             <Timeline hero={selected.id} version={version} detail={detail} filterLabel={label} />
+          ) : selected.category === 'hands' ? (
+            <Hands rounds={detail.rounds} />
           ) : (
             <Ranking
               key={selected.category + version}

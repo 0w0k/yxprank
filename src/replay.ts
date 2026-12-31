@@ -127,7 +127,7 @@ export type RoundEvents = ReturnType<typeof roundEvents>
 const fixedLevels: Record<number, number> = names.fixedLevels
 
 export function cardInfo(id: number) {
-  const variant = Math.floor(id / 10000) % 100
+  const variant = id < 0 ? 0 : Math.floor(id / 10000) % 100
   const base = id - variant * 10000
   // Dream cards and 澄心剑胚 use the variant for realm instead of card level.
   const fixed = fixedLevels[base]

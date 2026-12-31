@@ -10,7 +10,7 @@ test('keep order, ordinary attacks, duplicates and losses when grouping complete
     career: 0,
     strategies: [],
     dao: [],
-    rounds: [[won, 1, 100, 1, 0, [], cards, []]],
+    rounds: [[won, 1, 100, 1, 0, [], cards, [], []]],
   })
   const data = [
     game(0, 1000001, 0, 1000001),
@@ -83,9 +83,9 @@ test('career and strategy intersect at game level and retain earlier rounds', ()
     ],
     dao: [],
     rounds: [
-      [0, 1, 98, 1, 0, [3], [0], []],
-      [1, 2, 98, 1, 1, [3], [0], []],
-      [1, 5, 98, 2, 2, [3, 4], [1000001], [4]],
+      [0, 1, 98, 1, 0, [3], [0], [], []],
+      [1, 2, 98, 1, 1, [3], [0], [], [1010001]],
+      [1, 5, 98, 2, 2, [3, 4], [1000001], [4], []],
     ],
   }
   const input = [game, { ...game, career: 1 }, { ...game, strategies: [] }]
@@ -97,4 +97,5 @@ test('career and strategy intersect at game level and retain earlier rounds', ()
   assert.equal(rounds[0]!.totals.views, 1)
   assert.equal(rounds[0]!.totals.wins, 0)
   assert.equal(rounds[2]!.totals.advanced, 1)
+  assert.equal(rounds[1]!.nextPlayed[1000001], 1)
 })

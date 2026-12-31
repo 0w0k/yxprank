@@ -12,6 +12,7 @@ type Round = [
   talents: number[],
   board: number[],
   picks: number[],
+  hand: number[] | null,
 ]
 export interface Sample {
   career: number
@@ -56,6 +57,9 @@ function emptyRound(round: number): RoundStats & { round: number } {
       dao: 0,
       estimatedExchanges: 0,
       exchangeSamples: 0,
+      handSamples: 0,
+      handSize: 0,
+      emptyHands: 0,
     },
     realms: {},
     breakthroughs: {},
@@ -63,6 +67,10 @@ function emptyRound(round: number): RoundStats & { round: number } {
     held: {},
     gained: {},
     cards: {},
+    hand: {},
+    handOnly: {},
+    nextEligible: {},
+    nextPlayed: {},
     strategies: {},
     offers: {},
     dao: {},
@@ -71,6 +79,22 @@ function emptyRound(round: number): RoundStats & { round: number } {
 
 function increment(counts: Record<number, number>, id: number) {
   counts[id] = (counts[id] ?? 0) + 1
+}
+
+function recordHand(row: RoundStats, hand: number[] | null, played: Set<number>, next?: Round) {
+  if (hand == null) return
+  row.totals.handSamples++
+  row.totals.handSize += hand.length
+  if (!hand.length) row.totals.emptyHands++
+  const reserved = new Set(hand.map((id) => cardInfo(id).base))
+  for (const id of reserved) {
+    increment(row.hand, id)
+    if (played.has(id)) continue
+    increment(row.handOnly, id)
+    if (!next) continue
+    increment(row.nextEligible, id)
+    if (next[6].some((card) => cardInfo(card).base === id)) increment(row.nextPlayed, id)
+  }
 }
 
 function recordItems(
@@ -111,7 +135,7 @@ export function summarize(games: Sample[]) {
       seenTalents = new Set<number>()
     let previous = new Set<number>()
     let level = 1
-    game.rounds.forEach(([won, exp, life, current, uses, talents, board, picks], i) => {
+    game.rounds.forEach(([won, exp, life, current, uses, talents, board, picks, hand], i) => {
       const row = (rounds[i] ??= emptyRound(i + 1))
       const t = row.totals
       stats.rounds++
@@ -138,7 +162,9 @@ export function summarize(games: Sample[]) {
       }
       previous = held
       const cards = board.map((id) => cardInfo(id).base)
-      for (const id of recordItems(stats.cards, cards, seenCards, won, last, true)) increment(row.cards, id)
+      const played = recordItems(stats.cards, cards, seenCards, won, last, true)
+      for (const id of played) increment(row.cards, id)
+      recordHand(row, hand, played, game.rounds[i + 1])
     })
     for (const [round, id] of game.dao) {
       const row = rounds[round - 1]!
