@@ -38,11 +38,16 @@ export function DetailFilters({ filters, source, onChange }: Props) {
   const id = filters.strategy
   useEffect(() => {
     if (!open) return
-    function outside(event: PointerEvent) {
+    // Mobile Safari can blur the search box before a tapped option receives its click.
+    function outside(event: PointerEvent | FocusEvent) {
       if (!picker.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', outside)
-    return () => document.removeEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+    }
   }, [open])
   const results = open
     ? strategies.filter(([key]) => [strategy(key), visitor(key), '#' + key].join(' ').includes(query.trim()))
@@ -62,9 +67,6 @@ export function DetailFilters({ filters, source, onChange }: Props) {
             setOpen(false)
             trigger.current?.focus()
           }
-        }}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
         }}
       >
         <span>百家之道</span>
@@ -87,7 +89,7 @@ export function DetailFilters({ filters, source, onChange }: Props) {
             <label>
               <Search size={16} />
               <input
-                autoFocus
+                autoFocus={window.matchMedia('(pointer: fine)').matches}
                 type="search"
                 aria-label="搜索百家之道"
                 placeholder="策略、修道者或 ID"

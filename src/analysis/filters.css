@@ -25,6 +25,10 @@
 .strategy-menu small { display:block; font-size:.82em; }
 .strategy-menu button > small { margin-left:auto; white-space:nowrap; }
 .strategy-menu p { padding:1em; color:var(--muted); }
+@media (pointer:coarse) {
+  .strategy-menu input { font-size:16px; }
+  .filter-trigger, .strategy-menu button, .strategy-menu label { min-height:44px; }
+}
 @media(max-width:720px){
   .detail-filters { gap:.65em; }
   .strategy-picker { width:100%; }
