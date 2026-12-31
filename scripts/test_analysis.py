@@ -3,11 +3,31 @@ import unittest
 from collections import Counter, defaultdict
 from analysis import add_view, group, unique_views, version_key
 from extract import Header, qualifies, reduce_view
-from timeline import add_timeline, round_stats
+from timeline import add_timeline, estimate_exchanges, round_stats
 from refresh import past_window, BATCH
 
 
 class AnalysisTest(unittest.TestCase):
+    def test_exchange_refills_cap_and_missing_data(self):
+        self.assertEqual(estimate_exchanges(1, {}, 1), 2)
+        state = dict(exchanges=27, exchangeLimit=25)
+        for number, refill in [(9, 3), (10, 4), (14, 4), (15, 5), (19, 5), (20, 6), (25, 6)]:
+            self.assertEqual(estimate_exchanges(number, state, 25), refill)
+        self.assertEqual(estimate_exchanges(14, state, 29), 0)
+        self.assertEqual(estimate_exchanges(14, state, 32), 0)
+        self.assertEqual(estimate_exchanges(8, dict(exchanges=21, exchangeLimit=25), 11), 13)
+        self.assertIsNone(estimate_exchanges(2, {}, 0))
+        self.assertIsNone(estimate_exchanges(2, state, None))
+
+    def test_average_includes_zero_and_omits_missing(self):
+        rows = defaultdict(round_stats)
+        for remaining in (0, 3, None, 8):
+            state = dict(level=1, exp=0, life=100, talents=[], dao=[], exchanges=remaining)
+            add_timeline(rows, dict(rounds=[[1, False, [], [], []]], progress=[state]))
+        self.assertEqual(rows[1]['totals']['views'], 4)
+        self.assertEqual(rows[1]['totals']['estimatedExchanges'], 3)
+        self.assertEqual(rows[1]['totals']['exchangeSamples'], 3)
+
     def test_patch_window_requires_five_versions_and_an_older_boundary(self):
         rows = [{f'1.8.{i}': 4} for i in range(12, 7, -1)]
         self.assertGreater(version_key('1.8.10'), version_key('1.8.9'))
@@ -40,12 +60,15 @@ class AnalysisTest(unittest.TestCase):
 
     def test_identity_and_locks(self):
         main = dict(publicData=dict(uid='A', characterId=1, talents=[10], level=1, exp=1, life=100),
-                    privateData=dict(usedCards=[7, 0, 0], unlockGrids=2))
+                    privateData=dict(usedCards=[7, 0, 0], unlockGrids=2,
+                                     replaceCardChance=1, replaceCardChanceLimit=25))
         other = dict(publicData=dict(uid='B', characterId=2))
         game = dict(uid='A', charId=1, version='1', codeId=1, beginRankScore=4501,
                     gameMode=2, beginTs=0, roundStats=[dict(round=1, p1=other, p2=main, winerId='A')])
         view = reduce_view(game, 0)
         self.assertEqual(view['rounds'][0], [1, True, [10], [7, 0], []])
+        self.assertEqual(view['progress'][0]['exchanges'], 1)
+        self.assertEqual(view['progress'][0]['exchangeLimit'], 25)
         self.assertEqual(reduce_view(dict(game, uid='C'), 1)['error'], 'identity')
         self.assertEqual(reduce_view(dict(game, roundStats=[]), 1)['error'], 'empty')
 

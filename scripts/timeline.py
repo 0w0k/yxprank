@@ -1,6 +1,7 @@
 """Build per-round event counts from the same views as the character report."""
-from collections import Counter, defaultdict
 from base64 import b64encode
+from bisect import bisect_right
+from collections import Counter, defaultdict
 import gzip
 import json
 
@@ -8,6 +9,22 @@ import msgspec
 import zstandard
 
 from analysis import card_family, unique_views
+
+
+def estimate_exchanges(number, previous, remaining):
+    """Infer uses from the previous capped balance and natural refill, before any bonuses."""
+    if remaining is None:
+        return None
+    carry = 0
+    if number > 1:
+        balance = previous.get('exchanges')
+        limit = previous.get('exchangeLimit')
+        if balance is None or limit is None:
+            return None
+        carry = min(balance, limit)
+    # Natural refill starts at 3 and increases by 1 on rounds 10, 15 and 20.
+    refill = 3 + bisect_right((10, 15, 20), number)
+    return max(0, carry + refill - remaining)
 
 
 def round_stats():
@@ -18,6 +35,7 @@ def round_stats():
 
 def add_timeline(timeline, view):
     previous = set()
+    prior_state = {}
     level = 1
     seen_realms = set()
     decisions = {}
@@ -32,6 +50,11 @@ def add_timeline(timeline, view):
         totals['wins'] += won
         totals['exp'] += state['exp']
         totals['life'] += state['life']
+        uses = estimate_exchanges(number, prior_state, state.get('exchanges'))
+        prior_state = state
+        if uses is not None:
+            totals['estimatedExchanges'] += uses
+            totals['exchangeSamples'] += 1
         row['realms'][state['level']] += 1
         if state['level'] > level:
             totals['advanced'] += 1
