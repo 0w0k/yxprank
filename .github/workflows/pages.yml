@@ -85,8 +85,8 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: .cache/reduced
-          key: p0-v5-mode3-${{ env.REVISION }}
-          restore-keys: p0-v5-mode3-
+          key: p0-v6-mode3-${{ env.REVISION }}
+          restore-keys: p0-v6-mode3-
       - name: Refresh ranked games from the pinned revision
         if: steps.snapshot.outputs.cache-hit != 'true'
         run: python -u scripts/refresh.py --revision "$REVISION" --workers 6 --discard-archives
@@ -110,7 +110,7 @@ jobs:
         if: steps.reduced.outputs.cache-hit != 'true' || steps.final.outputs.revision != env.REVISION
         with:
           path: .cache/reduced
-          key: p0-v5-mode3-${{ steps.final.outputs.revision }}
+          key: p0-v6-mode3-${{ steps.final.outputs.revision }}
       - uses: actions/cache/save@v5
         if: steps.snapshot.outputs.cache-hit != 'true' || steps.final.outputs.revision != env.REVISION
         with:

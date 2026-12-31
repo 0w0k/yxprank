@@ -123,6 +123,28 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(views, [b])
         self.assertEqual(audit['duplicates'], 1)
 
+    def test_suan_ni_skip_and_replacement_are_distinct_offers_in_one_round(self):
+        skipped = dict(id=1, pendings=[31001, 31002, 25], selected=25)
+        replacement = dict(id=1, pendings=[25001, 25003, 25004], selected=25003)
+        hand = dict(usedCards=[0], unlockGrids=1, xianMoData=dict(
+            strategies=[replacement], suanNiSelectionData=skipped))
+        player = dict(publicData=dict(uid='A', characterId=1, talents=[], level=1, exp=0, life=100),
+                      privateData=hand)
+        rounds = [dict(round=n, p1=player, p2=dict(publicData=dict(uid='B'))) for n in (1, 2)]
+        view = reduce_view(dict(uid='A', charId=1, version='1', codeId=1, beginRankScore=5000,
+                                gameMode=3, beginTs=0, roundStats=rounds), 0)
+        stats = group()
+        add_view(stats, view)
+        self.assertEqual(stats['strategies'][25], [1, 1, 1])
+        self.assertEqual(stats['strategies'][31001], [1, 0, 0])
+        self.assertEqual(stats['strategies'][25003], [1, 1, 1])
+        rows = defaultdict(round_stats)
+        sample = add_timeline(rows, view)
+        self.assertEqual(len(sample['strategies']), 2)
+        self.assertEqual(rows[1]['totals']['strategies'], 1)
+        self.assertEqual(rows[1]['strategies'], {25: 1, 25003: 1})
+        self.assertEqual(rows[2]['strategies'], {})
+
     def test_round_positions_and_persistent_decisions(self):
         rows = defaultdict(round_stats)
         pick = dict(id=1, pendings=[20, 21], selected=20)

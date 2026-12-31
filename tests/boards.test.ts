@@ -75,6 +75,20 @@ test('each winning perspective has exactly one board per recorded round, includi
   assert.equal(total, expected)
 })
 
+test('count Suan Ni skip and follow-up offers separately but the round only once', () => {
+  const game: Sample = {
+    career: 4,
+    strategies: [[1, 24, [24, 31021]], [1, 24001, [24001, 24002]]],
+    dao: [],
+    rounds: [[1, 0, 100, 1, 0, [], [0], [], []]],
+  }
+  const { stats, rounds } = summarize([game])
+  assert.deepEqual(stats.strategies[24], [1, 1, 1])
+  assert.deepEqual(stats.strategies[31021], [1, 0, 0])
+  assert.equal(rounds[0]!.totals.strategies, 1)
+  assert.deepEqual(rounds[0]!.strategies, { 24: 1, 24001: 1 })
+})
+
 test('career and strategy intersect at game level and retain earlier rounds', () => {
   const game: Sample = {
     career: 0,

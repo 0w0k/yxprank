@@ -174,9 +174,11 @@ export function summarize(games: Sample[]) {
       for (const option of offers) increment(row.daoOffers, option)
       if (offers.includes(id)) increment(row.dao, id)
     }
+    const strategyRounds = new Set<number>()
     for (const [round, selected, offers] of game.strategies) {
       const row = rounds[round - 1]!
-      row.totals.strategies++
+      if (!strategyRounds.has(round)) row.totals.strategies++
+      strategyRounds.add(round)
       for (const id of offers) {
         increment(row.offers, id)
         const counts = (stats.strategies[id] ??= [0, 0, 0])

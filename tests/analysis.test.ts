@@ -59,7 +59,7 @@ test('verified winners reconcile across the full season', () => {
 
 test('Jian Kuang Liu Zhuan is counted once per offer, matching final selections', () => {
   const fixture = versions['001.0008.0011']
-  if (fixture) assert.deepEqual(fixture.heroes[1000001]!.strategies[31001], [127, 83, 83])
+  if (fixture) assert.deepEqual(fixture.heroes[1000001]!.strategies[31001], [139, 83, 83])
 })
 
 test('exchange means pool eligible views across patches, including zero uses', () => {
@@ -126,6 +126,7 @@ test('rounds reconcile with every character and version, including late rounds',
       rows.forEach(({ round, totals }, i) => {
         assert.equal(round, i + 1)
         assert.ok(totals.views <= (rows[i - 1]?.totals.views ?? stats.samples))
+        assert.ok(totals.strategies <= totals.views)
         decisions += totals.strategies
         assert.ok(totals.exchangeSamples >= 0 && totals.exchangeSamples <= totals.views)
         assert.ok(totals.estimatedExchanges >= 0)

@@ -6,7 +6,7 @@ import gzip
 import msgspec
 import zstandard
 
-from analysis import card_family, unique_views
+from analysis import card_family, strategy_choices, unique_views
 
 
 def estimate_exchanges(number, previous, remaining):
@@ -55,10 +55,9 @@ def add_timeline(timeline, view):
     prior_state = {}
     level = 1
     seen_realms = set()
-    decisions = {}
     dao = {}
     for index, (snapshot, state) in enumerate(zip(view['rounds'], view['progress'], strict=True), 1):
-        number, won, talents, board, choices = snapshot
+        number, won, talents, board, _ = snapshot
         if number != index:
             raise ValueError(f"Missing round in {view['code']}")
         row = timeline[number]
@@ -100,17 +99,19 @@ def add_timeline(timeline, view):
         rounds.append([int(won), state['exp'], state['life'], level, uses, talents, board, picks, hand])
 
         # These lists persist. The key is the event round, even if the record changes later.
-        for choice in choices:
-            decisions[choice['id']] = choice
         for choice in state['dao']:
             dao[choice['id']] = choice
 
     strategies = []
-    for number, choice in decisions.items():
+    strategy_rounds = set()
+    for choice in strategy_choices(view):
+        number = choice['id']
         if not 1 <= number <= len(view['rounds']):
             raise ValueError(f"Invalid strategy round in {view['code']}")
         row = timeline[number]
-        row['totals']['strategies'] += 1
+        if number not in strategy_rounds:
+            row['totals']['strategies'] += 1
+            strategy_rounds.add(number)
         offers = set(choice['pendings'])
         row['offers'].update(offers)
         strategies.append([number, choice['selected'], sorted(offers)])

@@ -4,7 +4,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const iconIndex = 'public/art/icons.json'
 const wikiIndex = '.cache/wiki.json'
-const sampleDir = `samples/v6/${JSON.parse(readFileSync('data/analysis.json', 'utf8')).revision}`
+const sampleDir = `samples/v7/${JSON.parse(readFileSync('data/analysis.json', 'utf8')).revision}`
 
 export default defineConfig(({ mode }) => ({
   base: './',

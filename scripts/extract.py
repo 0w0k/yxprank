@@ -11,7 +11,7 @@ from download import download
 SEASON = 10
 MIN_SCORE = 4500
 RANKED = 3
-OUTPUT = Path('.cache/reduced') / f'v5-{SEASON}-{MIN_SCORE}-p0-mode{RANKED}'
+OUTPUT = Path('.cache/reduced') / f'v6-{SEASON}-{MIN_SCORE}-p0-mode{RANKED}'
 
 
 def view_path(entry):
@@ -48,6 +48,7 @@ def reduce_view(game, placement):
     hero = game['charId']
     rounds = []
     progress = []
+    suan_ni = None
     error = None
     for r in game['roundStats']:
         players = [r[key] for key in ('p1', 'p2') if r[key]['publicData']['uid'] == uid]
@@ -57,7 +58,10 @@ def reduce_view(game, placement):
         player = players[0]
         hand = player['privateData']
         board = hand['usedCards'][:hand['unlockGrids']]
-        strategies = (hand.get('xianMoData') or {}).get('strategies') or []
+        season = hand.get('xianMoData') or {}
+        strategies = season.get('strategies') or []
+        # Skipping into Suan Ni replaces this round's regular offer in strategies.
+        suan_ni = season.get('suanNiSelectionData') or suan_ni
         rounds.append([r['round'], r.get('winerId') == uid, player['publicData']['talents'],
                        board, strategies])
         public = player['publicData']
@@ -72,7 +76,7 @@ def reduce_view(game, placement):
     return dict(code=game['codeId'], placement=placement, uid=uid, hero=hero, career=game.get('career', 0),
                 version=game['version'], score=game['beginRankScore'], mode=game['gameMode'],
                 start=game['beginTs'], error=error, rounds=[] if error else rounds,
-                progress=[] if error else progress)
+                progress=[] if error else progress, suanNi=None if error else suan_ni)
 
 
 def ranked_games(path):

@@ -32,14 +32,24 @@ def card_family(card):
     return card - (card // 10000 % 100) * 10000
 
 
+def strategy_choices(view):
+    # Snapshots repeat earlier rounds. A Suan Ni skip and its replacement are two
+    # different offers in the same round, each with its own selected option.
+    final = {choice['id']: choice for row in view['rounds'] for choice in row[4]}
+    skipped = view.get('suanNi')
+    if (skipped and skipped.get('selected') in (skipped.get('pendings') or [])
+            and skipped != final.get(skipped['id'])):
+        yield skipped
+    yield from final.values()
+
+
 def add_view(stats, view):
     rounds = view['rounds']
     stats['samples'] += 1
     stats['placements'][view['placement']] += 1
     stats['rounds'] += len(rounds)
     seen = {'cards': set(), 'talents': set()}
-    decisions = {}
-    for index, (_, won, talents, board, choices) in enumerate(rounds):
+    for index, (_, won, talents, board, _) in enumerate(rounds):
         stats['wins'] += won
         cards = [card_family(n) for n in board]
         for category, ids in (('talents', talents), ('cards', cards)):
@@ -53,15 +63,12 @@ def add_view(stats, view):
                 if category == 'cards':
                     row[4] += copies
                 seen[category].add(key)
-        # Each selection persists in subsequent round snapshots. Use its last record.
-        for choice in choices:
-            decisions[choice['id']] = choice
 
     # For talents, use the last column for final holdings absent in the first round.
     for key in set(rounds[-1][2]) - set(rounds[0][2]):
         stats['talents'][key][4] += 1
     selected = set()
-    for choice in decisions.values():
+    for choice in strategy_choices(view):
         offers = set(choice['pendings'])
         pick = choice['selected']
         for option in offers:
@@ -89,6 +96,7 @@ def unique_views(views, audit):
     for candidates in groups.values():
         first = candidates[0]
         if any(item['rounds'] != first['rounds'] or item['hero'] != first['hero']
+               or item.get('suanNi') != first.get('suanNi')
                for item in candidates[1:]):
             audit['conflict'] += len(candidates)
             continue

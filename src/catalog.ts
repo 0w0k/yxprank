@@ -36,7 +36,11 @@ export const talent = lookup({
 })
 const strategyLabel = lookup({ ...effects.strategyNames, ...names.strategies, ...wiki?.names.strategies })
 export const npc = lookup(names.npcs)
-export const strategy = (id: number) => (id < 1000 ? `跳过 · ${npc(id)}` : strategyLabel(id))
+export function strategy(id: number) {
+  if (id >= 1000) return strategyLabel(id)
+  const bonus = id === 24 ? ' +3' : id === 25 ? ' +5' : ''
+  return `跳过 · ${npc(id)}${bonus}`
+}
 const visitors: Record<number, number> = { ...effects.visitors, ...wiki?.effects.visitors }
 export const visitor = (id: number) => npc(visitors[id] ?? id)
 

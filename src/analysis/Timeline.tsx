@@ -128,7 +128,7 @@ function Events({ stats, round }: { stats: RoundStats; round: number }) {
           </h3>
           <div className="break-grid">
             <Breakdown
-              title={`百家之道 · ${format(totals.strategies)} 次`}
+              title={`百家之道 · ${format(totals.strategies)} 局`}
               counts={strategies}
               kind="strategies"
               label={strategy}
