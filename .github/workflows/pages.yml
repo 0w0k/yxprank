@@ -1,30 +1,57 @@
 name: Refresh and publish Pages
 
 on:
+  push:
+    branches: [main]
   schedule:
-    # 06:17 Asia/Shanghai
+    # 06:17 and a fallback check at 10:47 Asia/Shanghai
     - cron: '17 22 * * *'
+    - cron: '47 2 * * *'
   workflow_dispatch:
-    inputs:
-      use_snapshot:
-        description: Publish the checked-in snapshot without downloading archives
-        type: boolean
-        default: false
-      runner:
-        description: GitHub-hosted runner for manual builds
-        type: choice
-        options:
-          - ubuntu-latest
-          - ubuntu-24.04-arm
-        default: ubuntu-latest
 
 permissions:
   contents: read
+  actions: read
+
+concurrency:
+  group: pages-refresh
+  cancel-in-progress: false
 
 jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      revision: ${{ steps.source.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check daily deployment and resolve Hugging Face HEAD
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            today=$(TZ=Asia/Shanghai date +%F)
+            since=$(date -u -d "$today 00:00 +0800" +%FT%TZ)
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?event=schedule&status=success&created=%3E%3D$since" --jq '.total_count')
+            if (( runs > 0 )); then
+              echo "Today's scheduled refresh already succeeded."
+              exit 0
+            fi
+          fi
+          revision=$(python scripts/download.py)
+          echo "Hugging Face HEAD $revision" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
   build:
-    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    needs: check
+    if: needs.check.outputs.revision != ''
+    runs-on: ubuntu-latest
     timeout-minutes: 100
+    env:
+      REVISION: ${{ needs.check.outputs.revision }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,16 +65,29 @@ jobs:
           cache: npm
       - run: python -m pip install -r scripts/requirements.txt
       - run: python scripts/test_analysis.py
+      - name: Reuse only the same data revision and processing code
+        id: snapshot
+        uses: actions/cache@v5
+        with:
+          path: |
+            data/analysis.json
+            data/timeline.json
+            data/samples.json
+            data/recent.json
+          key: ranked-${{ hashFiles('scripts/download.py', 'scripts/extract.py', 'scripts/analysis.py', 'scripts/timeline.py', 'scripts/refresh.py', 'scripts/requirements.txt') }}-${{ env.REVISION }}
       - name: Restore verified archive reductions
-        if: ${{ !inputs.use_snapshot }}
+        if: steps.snapshot.outputs.cache-hit != 'true'
         uses: actions/cache@v5
         with:
           path: .cache/reduced
-          key: p0-v4-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: p0-v4-
-      - name: Refresh five patches and ten recent games
-        if: ${{ !inputs.use_snapshot }}
-        run: python -u scripts/refresh.py --workers 4
+          key: p0-v5-mode3-${{ env.REVISION }}
+          restore-keys: p0-v5-mode3-
+      - name: Refresh ranked games from the pinned revision
+        if: steps.snapshot.outputs.cache-hit != 'true'
+        run: python -u scripts/refresh.py --revision "$REVISION" --workers 4
+      - name: Verify snapshot provenance
+        run: |
+          node -e "require('node:assert/strict').equal(require('./data/analysis.json').revision, process.env.REVISION)"
       - run: npm ci
       - run: npm test
       - run: npm run build -- --mode pages
@@ -56,17 +96,26 @@ jobs:
           path: dist
 
   publish:
-    needs: build
-    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
+    needs: [check, build]
+    runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Reject superseded code or replay data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.check.outputs.revision }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(python scripts/download.py)" = "$REVISION"
       - uses: actions/deploy-pages@v5
         id: deployment

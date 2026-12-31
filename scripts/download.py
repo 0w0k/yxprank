@@ -43,3 +43,7 @@ def download(entry):
     temp.write_bytes(data)
     temp.replace(target)
     return target
+
+
+if __name__ == '__main__':
+    print(discover()[0]['revision'])

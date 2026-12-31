@@ -2,7 +2,7 @@
 
 [弈仙牌入门助手](https://0w0k.github.io/yxprank/) · [更新记录](https://github.com/0w0k/yxprank/actions/workflows/pages.yml)
 
-React + TypeScript 角色分析页。覆盖机制 10 最新五个小版本，只使用第一名视角。单局复盘组件保留在仓库中，线上页面不加载原始复盘。
+React + TypeScript 角色分析页。覆盖机制 10 最新五个小版本，只使用天梯第一名视角。单局复盘组件保留在仓库中，线上页面不加载原始复盘。
 
 ## 本地运行
 
@@ -32,7 +32,7 @@ npm run build
 
 悬停或用键盘聚焦图片可查看当前游戏配置的效果。头像显示初始仙命，合并卡牌显示各等级或境界的效果，卡组选择「区分等级」后显示对应卡牌的实际等级。说明来自本地配置快照，历史版本的数值可能不同。
 
-[Hugging Face 归档](https://huggingface.co/datasets/sharpobject/yxp_replays)中只读取 `_p0.json` 且 `data.battleRank === 0`、`seasonMec === 10` 的第一名记录。按版本号各段的数值选最新五个小版本，然后保留 `beginRankScore > 4500`，包含切磋、练习和天梯。排除空记录或无法逐轮核对主视角身份的样本，同一对局码及 UID 去重。每个视角保留输掉的轮次。结果描述第一名样本，不能代表全服胜率。
+[Hugging Face 归档](https://huggingface.co/datasets/sharpobject/yxp_replays)中只读取 `_p0.json` 且 `data.battleRank === 0`、`seasonMec === 10`、`gameMode === 3` 的天梯第一名记录。按版本号各段的数值选最新五个小版本，然后保留 `beginRankScore > 4500`，排除其他模式和模式未知的对局。排除空记录或无法逐轮核对主视角身份的样本，同一对局码及 UID 去重。每个视角保留输掉的轮次。结果描述第一名样本，不能代表全服胜率。
 
 - 持有仙命来自每轮 `publicData.talents`，按原始 ID 统计。新增指首轮没有、该视角最后一轮仍持有。详情包括初始仙命。
 - 百家之道来自 `privateData.xianMoData.strategies`，同一选择轮取最后一条记录。选择率按选中次数除以提供次数，覆盖率按选中过的视角除以筛选后的角色视角总数。跳过选项按修道者区分。
@@ -51,9 +51,9 @@ npm run build
 
 `data/samples.json` 按角色保存压缩后的副职业、策略、道韵、手牌和逐轮字段，省略 UID、玩家名与对局码。前端聚合结果通过测试逐版本、逐角色与 Python 生成的总表、逐轮表核对。`npm run build -- --mode pages` 为每个角色生成独立的压缩文件，按格式版本和数据快照区分路径。默认 `npm run build` 保留可离线打开的单文件构建。
 
-[Pages 工作流](.github/workflows/pages.yml) 每天北京时间 06:17 计划运行，GitHub 的调度和排队可能造成延迟。工作流从默认分支构建，刷新和测试通过后发布 `dist/`。失败时保留上一次成功部署。Actions 中可手动执行，默认刷新数据，选中 `use_snapshot` 会直接构建仓库所附的快照。自动更新发布到 Pages，避免每天把生成数据写入 Git 历史。
+[Pages 工作流](.github/workflows/pages.yml) 在 main 推送、手动运行和每日北京时间 06:17 触发。10:47 再检查当天是否已有成功的定时运行，若没有则补跑。GitHub 调度和排队可能延迟。每次构建都先查询 Hugging Face，数据提交和处理代码完全相同才复用聚合快照，否则按归档校验值复用精简数据并重新汇总。发布前再次核对 main 和数据集提交，检查失败保留上次部署。每日生成的数据只发布到 Pages，不写入 Git 历史。
 
-每次运行固定 Hugging Face 提交，按分桶号从新到旧扫描，跨越目录边界。找到五个小版本后继续向前，直到连续 16 个有记录的分桶都只包含更早版本。此边界依赖版本在归档中大致按时间排列。每个下载的归档按 LFS SHA-256 验证，缓存只复用校验值相同的精简结果。首次运行需下载数 GB 归档。单局取最新两个分桶中按开始时间倒序的十个不同对局，数量不足时再向前查找，保留不限开局分的口径。
+每次运行固定 Hugging Face 提交，按分桶号从新到旧扫描，跨越目录边界。找到五个小版本后继续向前，直到连续 16 个有记录的分桶都只包含更早版本。此边界依赖版本在归档中大致按时间排列。每个下载的归档按 LFS SHA-256 验证，缓存只复用校验值相同的精简结果。首次运行需下载数 GB 归档。单局取最新两个分桶中按开始时间倒序的十个不同对局，数量不足时再向前查找，限天梯第一名，不限开局分。
 
 本地更新需要 Python 3.11、curl 和 Node.js 24.12+，在仓库根目录执行以下命令。需要复现某次数据时，给 `scripts/refresh.py` 加上 `--revision` 和 [analysis.json](data/analysis.json) 中的完整提交 SHA。
 
