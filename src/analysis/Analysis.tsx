@@ -76,6 +76,9 @@ function Scope({ data }: { data: typeof all }) {
           只提取归档中 p0 且 battleRank = 0 的主视角，按 UID
           核对每轮身份。轮胜率只描述最终第一名玩家在样本中的表现，不能推断全服胜率。
         </p>
+        <p>
+          只统计百家之道正式赛（1.8.2 起），所有指标均排除季前赛。百家和道韵选择率按选中次数除以实际提供次数计算。
+        </p>
         {wiki && (
           <p>
             图片和效果优先使用 <a href="https://sharpobject.github.io/yxp_wiki/zh/">弈仙牌 Wiki</a>

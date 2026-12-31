@@ -22,6 +22,7 @@ const {
 
 test('verified winners reconcile across the full season', () => {
   assert.ok(Object.keys(versions).length > 0)
+  assert.ok(Object.keys(versions).every((v) => v >= '001.0008.0002'), 'preseason excluded')
   assert.deepEqual([seasonMec, threshold, battleRank, gameMode], [10, 4500, 0, 3])
   let views = 0
   let rounds = 0

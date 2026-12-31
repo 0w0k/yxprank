@@ -9,6 +9,12 @@ def version_key(version):
     return tuple(map(int, version.split('.')))
 
 
+# Season 10 also tags preseason replays as seasonMec=10. The first regular patch
+# shares archive buckets with 1.8.1, so filter individual versions, never whole files.
+def regular_season(version):
+    return version_key(version) >= (1, 8, 2)
+
+
 def item_counts():
     # Views ever, final views, present rounds, winning rounds, copies or new final talents.
     return [0] * 5
@@ -96,6 +102,8 @@ def aggregate(files):
     for path in files:
         data = msgspec.json.decode(decoder.decompress(path.read_bytes()))
         for version, count in data['counts'].items():
+            if not regular_season(version):
+                continue
             record = by_version.setdefault(version, dict(
                 audit=Counter(), modes=Counter(), heroes=defaultdict(group)))
             audit = record['audit']

@@ -1,7 +1,7 @@
 import unittest
 
 from collections import Counter, defaultdict
-from analysis import add_view, group, unique_views, version_key
+from analysis import add_view, group, unique_views, regular_season, version_key
 from extract import Header, qualifies, reduce_view
 from timeline import add_hand, add_timeline, estimate_exchanges, round_stats
 from refresh import past_season, BATCH
@@ -40,8 +40,19 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(rows[1]['totals']['estimatedExchanges'], 3)
         self.assertEqual(rows[1]['totals']['exchangeSamples'], 3)
 
+    def test_regular_season_excludes_preseason_even_in_mixed_archives(self):
+        self.assertFalse(regular_season('001.0008.0000'))
+        self.assertFalse(regular_season('001.0008.0001'))
+        self.assertTrue(regular_season('001.0008.0002'))
+        self.assertTrue(regular_season('1.8.10'))
+        mixed = {'1.8.1': 4, '1.8.2': 5}
+        preseason = [{'1.8.1': 4}] * BATCH
+        self.assertFalse(past_season(preseason, [10]))
+        self.assertFalse(past_season([mixed] + preseason[1:], [10]))
+        self.assertTrue(past_season([mixed] + preseason, [10]))
+
     def test_season_boundary_needs_a_full_gap_and_an_earlier_ranked_season(self):
-        rows = [{f'1.8.{i}': 4} for i in range(24, -1, -1)]
+        rows = [{f'1.8.{i}': 4} for i in range(26, 1, -1)]
         self.assertGreater(version_key('1.8.10'), version_key('1.8.9'))
         empty = [{}] * BATCH
         self.assertFalse(past_season(rows, [9]))

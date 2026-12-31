@@ -6,7 +6,7 @@ from pathlib import Path
 
 import msgspec
 
-from analysis import aggregate
+from analysis import aggregate, regular_season
 from download import CACHE, discover, download
 from extract import extract, first_place, ranked_games, view_path, MIN_SCORE, OUTPUT, RANKED, SEASON
 from timeline import build, pack_samples
@@ -15,9 +15,15 @@ BATCH = 16
 
 
 def past_season(counts, boundary):
-    # Empty buckets also occur during a season. Check for an actual earlier season.
-    return (len(counts) >= BATCH and any(counts) and not any(counts[-BATCH:])
-            and any(0 < season < SEASON for season in boundary))
+    # A full batch without regular games must contain preseason or reach an older season.
+    if len(counts) < BATCH:
+        return False
+    last = {version for row in counts[-BATCH:] for version in row}
+    if any(map(regular_season, last)):
+        return False
+    if not any(regular_season(version) for row in counts for version in row):
+        return False
+    return bool(last) or any(0 < season < SEASON for season in boundary)
 
 
 def prior_seasons(entry):
@@ -47,6 +53,8 @@ def recent(entries):
     latest = {}
     for index, entry in enumerate(reversed(entries)):
         for info, raw in first_place(download(entry)):
+            if not regular_season(info.version):
+                continue
             game = msgspec.json.decode(raw)['data']
             rounds = game['roundStats']
             if not rounds or game['round'] != len(rounds):
