@@ -1,5 +1,4 @@
 """Build per-round event counts from the same views as the character report."""
-from base64 import b64encode
 from bisect import bisect_right
 from collections import Counter, defaultdict
 import gzip
@@ -29,7 +28,7 @@ def estimate_exchanges(number, previous, remaining):
 def round_stats():
     return dict(totals=Counter(), realms=Counter(), breakthroughs=Counter(), picks=Counter(),
                 held=Counter(), gained=Counter(), strategies=Counter(), offers=Counter(),
-                dao=Counter(), cards=Counter(), hand=Counter(), handOnly=Counter(),
+                dao=Counter(), daoOffers=Counter(), cards=Counter(), hand=Counter(), handOnly=Counter(),
                 nextEligible=Counter(), nextPlayed=Counter())
 
 
@@ -51,6 +50,7 @@ def add_hand(row, hand, board, following):
 
 def add_timeline(timeline, view):
     rounds = []
+    talent_choices = []
     previous = set()
     prior_state = {}
     level = 1
@@ -85,6 +85,8 @@ def add_timeline(timeline, view):
                 seen_realms.add(choice['id'])
                 row['picks'][choice['selected']] += 1
                 picks.append(choice['selected'])
+                talent_choices.append([number, choice['id'], choice['selected'],
+                                       sorted(set(choice.get('pendings') or []))])
         held = set(talents)
         row['held'].update(held)
         row['gained'].update(held - previous)
@@ -101,7 +103,7 @@ def add_timeline(timeline, view):
         for choice in choices:
             decisions[choice['id']] = choice
         for choice in state['dao']:
-            dao[choice['id']] = choice['selected']
+            dao[choice['id']] = choice
 
     strategies = []
     for number, choice in decisions.items():
@@ -114,12 +116,20 @@ def add_timeline(timeline, view):
         strategies.append([number, choice['selected'], sorted(offers)])
         if choice['selected'] in offers:
             row['strategies'][choice['selected']] += 1
-    for number, selected in dao.items():
+    dao_choices = []
+    for number, choice in dao.items():
         if not 1 <= number <= len(view['rounds']):
             raise ValueError(f"Invalid Dao Yun round in {view['code']}")
-        timeline[number]['totals']['dao'] += 1
-        timeline[number]['dao'][selected] += 1
-    return dict(career=view.get('career', 0), strategies=strategies, dao=list(dao.items()), rounds=rounds)
+        offers = sorted(set(choice.get('pendings') or []))
+        selected = choice['selected']
+        dao_choices.append([number, selected, offers])
+        row = timeline[number]
+        row['totals']['dao'] += 1
+        row['daoOffers'].update(offers)
+        if selected in offers:
+            row['dao'][selected] += 1
+    return dict(career=view.get('career', 0), strategies=strategies, dao=dao_choices,
+                talentChoices=talent_choices, rounds=rounds)
 
 
 def build(report, paths):
@@ -148,4 +158,4 @@ def build(report, paths):
 def pack_samples(versions):
     """Keep one compressed payload per hero without UID, game code or player names."""
     raw = msgspec.json.encode(versions)
-    return b64encode(gzip.compress(raw, compresslevel=4, mtime=0)).decode('ascii')
+    return gzip.compress(raw, compresslevel=4, mtime=0)

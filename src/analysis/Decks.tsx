@@ -4,7 +4,7 @@ import type { Sample } from './samples.ts'
 import { cardInfo } from '../replay.ts'
 import { cardName, character, realm } from '../catalog.ts'
 import { GameIcon } from '../GameIcon.tsx'
-import { format, percent, versionLabel } from './model.ts'
+import { format, percent, seasonLabel } from './model.ts'
 import { saveCsv } from './csv.ts'
 import { groupBoards } from './boards.ts'
 import './decks.css'
@@ -28,7 +28,6 @@ interface DeckProps {
   filterLabel: string
   hero: number
   round: number
-  version: string
   views: number
 }
 
@@ -37,7 +36,6 @@ function DeckList({
   games,
   filterLabel,
   round,
-  version,
   views,
   exact,
   ignoreOrder,
@@ -59,7 +57,7 @@ function DeckList({
   const pages = Math.ceil(matches.length / pageSize)
   function download() {
     const title = [
-      versionLabel(version),
+      seasonLabel,
       character(hero),
       `第${round}轮`,
       exact ? '区分等级' : '合并等级',
@@ -67,7 +65,7 @@ function DeckList({
     ]
     saveCsv([...title, filterLabel].filter(Boolean).join('-'), [
       [
-        '版本',
+        '赛季',
         '角色',
         '轮次',
         '等级',
@@ -163,7 +161,7 @@ function DeckList({
 }
 
 export function Decks(props: DeckProps) {
-  const { round, version, views } = props
+  const { round, views } = props
   const [exact, setExact] = useState(false)
   const [ignoreOrder, setIgnoreOrder] = useState(false)
   return (
@@ -188,7 +186,7 @@ export function Decks(props: DeckProps) {
         {format(views)} 个第一名视角为分母。
       </p>
       <DeckList
-        key={[version, round, exact, ignoreOrder].join(':')}
+        key={[round, exact, ignoreOrder].join(':')}
         {...props}
         exact={exact}
         ignoreOrder={ignoreOrder}

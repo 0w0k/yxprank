@@ -75,7 +75,7 @@ def reduce_view(game, placement):
                 progress=[] if error else progress)
 
 
-def first_place(path):
+def ranked_games(path):
     with path.open('rb') as f, zstandard.ZstdDecompressor().stream_reader(f) as stream:
         with tarfile.open(fileobj=stream, mode='r|', bufsize=262144) as archive:
             for entry in archive:
@@ -83,12 +83,18 @@ def first_place(path):
                     continue
                 raw = archive.extractfile(entry).read()
                 info = header.decode(raw).data
-                if not ranked_winner(info):
+                if info.battleRank != 0 or info.gameMode != RANKED:
                     continue
                 code, _ = Path(entry.name).stem.split('_p')
                 if int(code) != info.codeId:
                     raise ValueError(entry.name)
                 yield info, raw
+
+
+def first_place(path):
+    for info, raw in ranked_games(path):
+        if info.seasonMec == SEASON:
+            yield info, raw
 
 
 def extract(entry):

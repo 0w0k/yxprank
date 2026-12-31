@@ -1,13 +1,13 @@
 import { cardName, character, realm, strategy, talent } from '../catalog.ts'
-import { versionLabel } from './model.ts'
+import { seasonLabel } from './model.ts'
 import { averageExchanges, averageHand } from './timeline.ts'
 import { handSummary } from './hands.ts'
 import type { Summary } from './samples.ts'
 
-export function timelineCsv(hero: number, version: string, rounds: Summary['rounds']) {
+export function timelineCsv(hero: number, rounds: Summary['rounds']) {
   const rows = [
     [
-      '版本',
+      '赛季',
       '角色',
       '轮次',
       '主视角数',
@@ -32,7 +32,7 @@ export function timelineCsv(hero: number, version: string, rounds: Summary['roun
   for (const stats of rounds) {
     const { views, wins, exp, life, estimatedExchanges, exchangeSamples } = stats.totals
     const fields = [
-      versionLabel(version),
+      seasonLabel,
       character(hero),
       stats.round,
       views,
@@ -67,7 +67,7 @@ export function timelineCsv(hero: number, version: string, rounds: Summary['roun
     append('持有仙命', stats.held, talent)
     append(stats.round === 1 ? '初始仙命' : '新增仙命', stats.gained, talent)
     append('百家之道', stats.strategies, strategy, stats.offers)
-    append('道韵', stats.dao, cardName)
+    append('道韵', stats.dao, cardName, stats.daoOffers)
     append('上场牌', stats.cards, cardName)
     append('在手牌', stats.hand, cardName, undefined, stats.totals.handSamples)
     append('仅在手', stats.handOnly, cardName, undefined, stats.totals.handSamples)
@@ -76,10 +76,10 @@ export function timelineCsv(hero: number, version: string, rounds: Summary['roun
   return rows
 }
 
-export function handCsv(hero: number, version: string, rounds: Summary['rounds']) {
+export function handCsv(hero: number, rounds: Summary['rounds']) {
   const rows = [
     [
-      '版本',
+      '赛季',
       '角色',
       '轮次',
       '有效手牌记录',
@@ -102,7 +102,7 @@ export function handCsv(hero: number, version: string, rounds: Summary['rounds']
   function append(label: string, source: Summary['rounds']) {
     const s = handSummary(source)
     const fields = [
-      versionLabel(version),
+      seasonLabel,
       character(hero),
       label,
       s.handSamples,

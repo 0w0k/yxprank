@@ -5,7 +5,6 @@ import { GameIcon } from '../GameIcon.tsx'
 import { saveCsv } from './csv.ts'
 import { cardName, character, talent, strategy, wiki } from '../catalog.ts'
 import { dateTime } from '../replay.ts'
-import { Comparison } from './Comparison.tsx'
 import { Timeline } from './Timeline.tsx'
 import { Hands } from './Hands.tsx'
 import { handCsv, timelineCsv } from './timelineReport.ts'
@@ -18,13 +17,12 @@ import {
   report,
   top,
   values,
-  versionLabel,
-  versions,
+  seasonLabel,
   type Category,
   type Hero,
 } from './model.ts'
 import { DetailFilters } from './Filters.tsx'
-import type { Filters, Samples, Summary } from './samples.ts'
+import type { Filters, Summary } from './samples.ts'
 import { useDetail, filterLabel } from './useDetail.ts'
 import './analysis.css'
 
@@ -205,28 +203,27 @@ function Overview({ heroes, open }: { heroes: HeroRow[]; open: (s: Selection) =>
 const isRate = (title: string) => title.endsWith('率')
 function exportCsv(
   heroes: HeroRow[],
-  version: string,
   label: string,
   category?: Selection['category'],
   rounds?: Summary['rounds'],
 ) {
   const suffix = heroes.length === 1 ? character(heroes[0]!.id) : '全角色'
   const report = category === 'hands' ? handCsv : category === 'timeline' ? timelineCsv : undefined
-  const rows = rounds && report ? report(heroes[0]!.id, version, rounds) : rankingCsv(heroes, version)
+  const rows = rounds && report ? report(heroes[0]!.id, rounds) : rankingCsv(heroes)
   const section = category === 'hands' ? '手牌' : category === 'timeline' ? '逐轮' : ''
-  saveCsv([versionLabel(version), suffix, label, section].filter(Boolean).join('-'), rows)
+  saveCsv([seasonLabel, suffix, label, section].filter(Boolean).join('-'), rows)
 }
 
-function rankingCsv(heroes: HeroRow[], version: string) {
+function rankingCsv(heroes: HeroRow[]) {
   const metrics = [...new Set(Object.values(columns).flat())]
-  const rows = [['版本', '角色', '主视角数', '类别', 'ID', '名称', ...metrics]]
+  const rows = [['赛季', '角色', '主视角数', '类别', 'ID', '名称', ...metrics]]
   for (const { id, stats } of heroes) {
     for (const category of Object.keys(categories) as Category[]) {
       for (const item of Object.keys(stats[category]).map(Number)) {
         const details = values(stats, category, item)
         const fields = metrics.map((m) => String(details[columns[category].indexOf(m)] ?? ''))
         rows.push([
-          versionLabel(version),
+          seasonLabel,
           character(id),
           String(stats.samples),
           categories[category],
@@ -240,18 +237,7 @@ function rankingCsv(heroes: HeroRow[], version: string) {
   return rows
 }
 
-function Ranking({
-  stats,
-  category,
-  samples,
-  filters,
-}: {
-  stats: Hero
-  category: Category
-  samples?: Samples
-  filters: Filters
-}) {
-  const [compare, setCompare] = useState(false)
+function Ranking({ stats, category }: { stats: Hero; category: Category }) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState({ index: category === 'strategies' ? 1 : 0, desc: true })
   const [limit, setLimit] = useState(25)
@@ -274,15 +260,6 @@ function Ranking({
     <>
       <div className="rank-tools">
         <small>{help[category]}</small>
-        {samples && (
-          <button
-            className="outline compare-toggle"
-            aria-pressed={compare}
-            onClick={() => setCompare(!compare)}
-          >
-            {compare ? '返回明细' : '版本对比'}
-          </button>
-        )}
         <label>
           <Search size={17} />
           <input
@@ -297,60 +274,56 @@ function Ranking({
           />
         </label>
       </div>
-      {compare && samples ? (
-        <Comparison stats={stats} filters={filters} samples={samples} category={category} items={items} />
-      ) : (
-        <div className="scroll-table">
-          <table className="rank-table">
-            <thead>
-              <tr>
-                <th>
-                  {categories[category]} · {rows.length}
+      <div className="scroll-table">
+        <table className="rank-table">
+          <thead>
+            <tr>
+              <th>
+                {categories[category]} · {rows.length}
+              </th>
+              {titles.map((title, i) => (
+                <th
+                  key={title}
+                  aria-sort={sort.index === i ? (sort.desc ? 'descending' : 'ascending') : 'none'}
+                >
+                  <button onClick={() => setSort({ index: i, desc: sort.index !== i || !sort.desc })}>
+                    {title}
+                    {sort.index === i && (
+                      <ChevronDown size={15} style={{ transform: sort.desc ? '' : 'rotate(180deg)' }} />
+                    )}
+                  </button>
                 </th>
-                {titles.map((title, i) => (
-                  <th
-                    key={title}
-                    aria-sort={sort.index === i ? (sort.desc ? 'descending' : 'ascending') : 'none'}
-                  >
-                    <button onClick={() => setSort({ index: i, desc: sort.index !== i || !sort.desc })}>
-                      {title}
-                      {sort.index === i && (
-                        <ChevronDown size={15} style={{ transform: sort.desc ? '' : 'rotate(180deg)' }} />
-                      )}
-                    </button>
-                  </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, limit).map(({ id, label, data }) => (
+              <tr key={id}>
+                <td>
+                  <GameIcon kind={category} id={id} />
+                  {label}
+                  <small>#{id}</small>
+                </td>
+                {data.map((n, i) => (
+                  <td key={i}>
+                    {i === 0 ? (
+                      <span className="rate" style={{ backgroundSize: `${percent(n)} 100%` }}>
+                        {percent(n)}
+                      </span>
+                    ) : isRate(titles[i]!) ? (
+                      percent(n)
+                    ) : (
+                      format(n)
+                    )}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {rows.slice(0, limit).map(({ id, label, data }) => (
-                <tr key={id}>
-                  <td>
-                    <GameIcon kind={category} id={id} />
-                    {label}
-                    <small>#{id}</small>
-                  </td>
-                  {data.map((n, i) => (
-                    <td key={i}>
-                      {i === 0 ? (
-                        <span className="rate" style={{ backgroundSize: `${percent(n)} 100%` }}>
-                          {percent(n)}
-                        </span>
-                      ) : isRate(titles[i]!) ? (
-                        percent(n)
-                      ) : (
-                        format(n)
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            ))}
+          </tbody>
+        </table>
+      </div>
       {!rows.length && <p className="note">没有匹配的项目</p>}
-      {!compare && rows.length > limit && (
+      {rows.length > limit && (
         <button className="outline more" onClick={() => setLimit(limit + 100)}>
           继续显示 · 剩余 {rows.length - limit} 项
         </button>
@@ -360,8 +333,7 @@ function Ranking({
 }
 
 export function Analysis() {
-  const [version, setVersion] = useState('')
-  const data = version ? report.versions[version]! : all
+  const data = all
   const heroes = Object.entries(data.heroes)
     .map(([id, stats]) => ({ id: Number(id), stats }))
     .sort((a, b) => b.stats.samples - a.stats.samples)
@@ -370,7 +342,7 @@ export function Analysis() {
     category: 'timeline',
   }))
   const [filters, setFilters] = useState<Filters>({})
-  const { detail, failed } = useDetail(selected?.id, version, filters)
+  const { detail, failed } = useDetail(selected?.id, filters)
   const stats = detail?.stats
   const label = filterLabel(filters)
   function open(next?: Selection) {
@@ -400,9 +372,6 @@ export function Analysis() {
                   角色总览
                 </option>
               )}
-              {selected && !data.heroes[selected.id] && (
-                <option value={selected.id}>{character(selected.id)}</option>
-              )}
               {heroes.map(({ id }) => (
                 <option key={id} value={id}>
                   {character(id)}
@@ -412,23 +381,12 @@ export function Analysis() {
             <ChevronDown size={18} aria-hidden="true" />
           </div>
         </div>
-        <label className="version-picker">
-          <select aria-label="选择版本" value={version} onChange={(event) => setVersion(event.target.value)}>
-            {['', ...versions].map((key) => (
-              <option key={key} value={key}>
-                {versionLabel(key)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={17} aria-hidden="true" />
-        </label>
         <button
           className="outline export"
           disabled={!heroes.length || (!!selected && !stats?.samples)}
           onClick={() =>
             exportCsv(
               selected && stats ? [{ id: selected.id, stats }] : heroes,
-              version,
               label,
               selected?.category,
               detail?.rounds,
@@ -444,7 +402,7 @@ export function Analysis() {
         </button>
       </div>
       {!heroes.length ? (
-        <p>这个版本暂时没有满足条件的第一名视角。</p>
+        <p>本赛季暂时没有满足条件的第一名视角。</p>
       ) : selected && (!detail || !stats) ? (
         <p className="note">
           {failed ? '无法读取角色数据，请刷新页面或使用新版浏览器。' : '正在读取角色数据…'}
@@ -490,17 +448,11 @@ export function Analysis() {
           {!stats.samples ? (
             <p className="note">当前条件下没有匹配的对局，请调整筛选或重置。</p>
           ) : selected.category === 'timeline' ? (
-            <Timeline hero={selected.id} version={version} detail={detail} filterLabel={label} />
+            <Timeline hero={selected.id} detail={detail} filterLabel={label} />
           ) : selected.category === 'hands' ? (
             <Hands rounds={detail.rounds} />
           ) : (
-            <Ranking
-              key={selected.category + version}
-              stats={stats}
-              samples={version ? undefined : detail.data}
-              filters={filters}
-              category={selected.category}
-            />
+            <Ranking key={selected.category} stats={stats} category={selected.category} />
           )}
         </section>
       ) : (
@@ -508,7 +460,7 @@ export function Analysis() {
       )}
       <footer className="report-footer">
         <p>
-          百家之道 · 仅天梯 · 开局天梯分 &gt; {report.threshold}
+          {seasonLabel} · 仅天梯 · 开局天梯分 &gt; {report.threshold}
           {heroes.length > 0 &&
             ` · ${dateTime(data.start).slice(0, 10)} 至 ${dateTime(data.end).slice(0, 10)}`}
         </p>

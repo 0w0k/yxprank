@@ -48,13 +48,18 @@ function Breakdown({
   const [expanded, setExpanded] = useState(false)
   const ids = ranked(counts)
   if (offers) ids.push(...ranked(offers).filter((id) => !(id in counts)))
+  if (offers && kind === 'cards') {
+    // Keep one-off observations from hiding common choices in the collapsed list.
+    const rate = (id: number) => (counts[id] ?? 0) / offers[id]!
+    ids.sort((a, b) => Number(offers[b]! >= 10) - Number(offers[a]! >= 10) || rate(b) - rate(a))
+  }
   if (!ids.length) return null
   return (
     <div className="breakdown">
       <div className="break-title">
         <strong>{title}</strong>
         <small>
-          {offers ? '选中 / 提供 · 选择率' : gained ? '本轮新增 · 持有数 · 持有率' : '视角数 · 占本轮'}
+          {offers && kind === 'cards' ? '选中 / 提供 · 优先展示 ≥10 次' : offers ? '选中 / 提供 · 选择率' : gained ? '本轮新增 · 持有数 · 持有率' : '视角数 · 占本轮'}
         </small>
       </div>
       <div className={expanded ? 'break-items expanded' : 'break-items'}>
@@ -133,6 +138,7 @@ function Events({ stats, round }: { stats: RoundStats; round: number }) {
             <Breakdown
               title={`道韵选择 · ${format(totals.dao)} 次`}
               counts={dao}
+              offers={stats.daoOffers}
               kind="cards"
               label={cardName}
               total={views}
@@ -148,13 +154,11 @@ function Battle({
   detail,
   filterLabel,
   hero,
-  version,
   stats,
 }: {
   hero: number
   detail: Detail
   filterLabel: string
-  version: string
   stats: RoundStats & { round: number }
 }) {
   const { views, wins, life } = stats.totals
@@ -169,12 +173,11 @@ function Battle({
         filterLabel={filterLabel}
         key={[hero, filterLabel].join(':')}
         hero={hero}
-        version={version}
         round={stats.round}
         views={views}
       />
       <Breakdown
-        key={hero + version + stats.round}
+        key={hero + stats.round}
         kind="cards"
         title="上场牌"
         counts={stats.cards}
@@ -241,12 +244,10 @@ function Frequency({ value, views }: { value: number; views: number }) {
 
 export function Timeline({
   hero,
-  version,
   detail,
   filterLabel,
 }: {
   hero: number
-  version: string
   detail: Detail
   filterLabel: string
 }) {
@@ -326,8 +327,8 @@ export function Timeline({
             <ChevronRight />
           </button>
         </div>
-        {!decksOnly && <Events key={hero + version + '-' + round} stats={current} round={round} />}
-        <Battle detail={detail} filterLabel={filterLabel} hero={hero} version={version} stats={current} />
+        {!decksOnly && <Events key={hero + '-' + round} stats={current} round={round} />}
+        <Battle detail={detail} filterLabel={filterLabel} hero={hero} stats={current} />
       </div>
     </div>
   )

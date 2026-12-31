@@ -20,6 +20,7 @@ type Category =
   | 'gained'
   | 'strategies'
   | 'offers'
+  | 'daoOffers'
   | 'dao'
   | 'cards'
   | 'hand'

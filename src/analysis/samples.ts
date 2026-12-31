@@ -17,7 +17,8 @@ type Round = [
 export interface Sample {
   career: number
   strategies: [round: number, selected: number, offers: number[]][]
-  dao: [round: number, card: number][]
+  dao: [round: number, card: number, offers: number[]][]
+  talentChoices?: [round: number, realm: number, selected: number, offers: number[]][]
   rounds: Round[]
 }
 export type Samples = Record<string, Sample[]>
@@ -74,6 +75,7 @@ function emptyRound(round: number): RoundStats & { round: number } {
     strategies: {},
     offers: {},
     dao: {},
+    daoOffers: {},
   }
 }
 
@@ -166,10 +168,11 @@ export function summarize(games: Sample[]) {
       for (const id of played) increment(row.cards, id)
       recordHand(row, hand, played, game.rounds[i + 1])
     })
-    for (const [round, id] of game.dao) {
+    for (const [round, id, offers] of game.dao) {
       const row = rounds[round - 1]!
       row.totals.dao++
-      increment(row.dao, id)
+      for (const option of offers) increment(row.daoOffers, option)
+      if (offers.includes(id)) increment(row.dao, id)
     }
     for (const [round, selected, offers] of game.strategies) {
       const row = rounds[round - 1]!

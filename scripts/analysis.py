@@ -4,8 +4,6 @@ from collections import Counter, defaultdict
 import msgspec
 import zstandard
 
-PATCH_COUNT = 5
-
 
 def version_key(version):
     return tuple(map(int, version.split('.')))
@@ -117,6 +115,6 @@ def aggregate(files):
                 add_view(record['heroes'][view['hero']], view)
             audit['games'] += len(codes)
     versions = sorted(by_version, key=version_key, reverse=True)
-    if len(versions) <= PATCH_COUNT:
-        raise ValueError('Need a preceding version to verify the lower boundary')
-    return {key: by_version[key] for key in versions[:PATCH_COUNT]}
+    if not versions:
+        raise ValueError('No ranked games for the selected season')
+    return {key: by_version[key] for key in versions}

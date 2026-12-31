@@ -57,7 +57,7 @@ jobs:
       SNAPSHOT_FILES: |
         data/analysis.json
         data/timeline.json
-        data/samples.json
+        data/samples/
         data/recent.json
     steps:
       - uses: actions/checkout@v6
@@ -89,7 +89,7 @@ jobs:
           restore-keys: p0-v5-mode3-
       - name: Refresh ranked games from the pinned revision
         if: steps.snapshot.outputs.cache-hit != 'true'
-        run: python -u scripts/refresh.py --revision "$REVISION" --workers 4
+        run: python -u scripts/refresh.py --revision "$REVISION" --workers 6 --discard-archives
       - name: Sync Chinese Wiki descriptions and artwork
         run: python scripts/sync_wiki.py
       - run: npm ci
@@ -99,7 +99,7 @@ jobs:
           latest=$(python scripts/download.py)
           if [[ "$latest" != "$REVISION" ]]; then
             echo "Hugging Face advanced from $REVISION to $latest. Refreshing again."
-            python -u scripts/refresh.py --revision "$latest" --workers 4
+            python -u scripts/refresh.py --revision "$latest" --workers 6 --discard-archives
           fi
           node -e "require('node:assert/strict').equal(require('./data/analysis.json').revision, process.argv[1])" "$latest"
           echo "revision=$latest" >> "$GITHUB_OUTPUT"

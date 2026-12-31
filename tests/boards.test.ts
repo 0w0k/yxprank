@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { groupBoards } from '../src/analysis/boards.ts'
@@ -25,16 +25,17 @@ test('keep order, ordinary attacks, duplicates and losses when grouping complete
 })
 
 test('each winning perspective has exactly one board per recorded round, including losses', async () => {
-  const payloads: Record<string, string> = JSON.parse(readFileSync('data/samples.json', 'utf8'))
+  const payloads = readdirSync('data/samples').filter(name => name.endsWith('.bin'))
   const { versions }: { versions: Timelines } = JSON.parse(readFileSync('data/timeline.json', 'utf8'))
   assert.equal(
-    Object.keys(payloads).length,
+    payloads.length,
     new Set(Object.values(versions).flatMap((v) => Object.keys(v))).size,
   )
   const report = JSON.parse(readFileSync('data/analysis.json', 'utf8'))
   let total = 0
-  for (const [hero, packed] of Object.entries(payloads)) {
-    const samples = await unpackSamples(packed)
+  for (const file of payloads) {
+    const hero = file.slice(0, -4)
+    const samples = await unpackSamples(readFileSync('data/samples/' + file).buffer as ArrayBuffer)
     for (const [version, stats] of Object.entries(versions)) {
       const games = samples[version] ?? []
       if (!games.length) {

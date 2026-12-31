@@ -6,31 +6,38 @@ from pathlib import Path
 
 import msgspec
 
-from analysis import aggregate, version_key, PATCH_COUNT
+from analysis import aggregate
 from download import CACHE, discover, download
-from extract import extract, first_place, view_path, MIN_SCORE, OUTPUT, RANKED, SEASON
+from extract import extract, first_place, ranked_games, view_path, MIN_SCORE, OUTPUT, RANKED, SEASON
 from timeline import build, pack_samples
 
 BATCH = 16
 
 
-def past_window(counts):
-    # Adjacent releases can overlap in an archive. Continue through a full older batch.
-    versions = sorted({v for row in counts for v in row}, key=version_key, reverse=True)
-    if len(versions) <= PATCH_COUNT or len(counts) < BATCH:
-        return False
-    newest = set(versions[:PATCH_COUNT])
-    return all(row and newest.isdisjoint(row) for row in counts[-BATCH:])
+def past_season(counts, boundary):
+    # Empty buckets also occur during a season. Check for an actual earlier season.
+    return (len(counts) >= BATCH and any(counts) and not any(counts[-BATCH:])
+            and any(0 < season < SEASON for season in boundary))
 
 
-def collect(entries, workers):
+def prior_seasons(entry):
+    for info, _ in ranked_games(download(entry)):
+        yield info.seasonMec
+
+
+def collect(entries, workers, discard=False):
     counts = []
     with ProcessPoolExecutor(workers) as pool:
         for offset in range(0, len(entries), BATCH):
             batch = entries[offset:offset+BATCH]
+            paths = [CACHE / Path(entry['path']).name for entry in batch]
+            temporary = [path for path in paths if discard and not path.exists()]
             counts.extend(pool.map(extract, batch))
             print(f"{len(counts)} archives through {batch[-1]['bucket']}", flush=True)
-            if past_window(counts):
+            done = past_season(counts, prior_seasons(batch[-1]))
+            for path in temporary:
+                path.unlink(missing_ok=True)
+            if done:
                 break
     return list(reversed(entries[:len(counts)]))
 
@@ -55,21 +62,26 @@ def recent(entries):
     return [latest[code][1].decode('utf8') for code in ids]
 
 
-def refresh(revision, workers):
+def refresh(revision, workers, discard=False):
     CACHE.mkdir(parents=True, exist_ok=True)
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    entries = collect(discover(revision), workers)
+    entries = collect(discover(revision), workers, discard)
     paths = [view_path(entry) for entry in entries]
     versions = aggregate(paths)
     for version, data in versions.items():
         if set(data['modes']) != {RANKED}:
             raise ValueError(f'Expected ranked games only in {version}')
         print(version, data['firstBucket'], data['lastBucket'], data['audit'], flush=True)
-    report = dict(revision=entries[0]['revision'], seasonMec=SEASON, threshold=MIN_SCORE,
+    report = dict(revision=entries[0]['revision'], seasonMec=SEASON, scope='season', threshold=MIN_SCORE,
                   battleRank=0, gameMode=RANKED, archives=len(entries), versions=versions)
     timeline, samples = build(report, paths)
-    packed = {hero: pack_samples(rows) for hero, rows in samples.items()}
-    files = dict(analysis=report, timeline=timeline, samples=packed, recent=recent(entries))
+    files = dict(analysis=report, timeline=timeline, recent=recent(entries))
+    sample_dir = Path('data/samples')
+    sample_dir.mkdir(exist_ok=True)
+    for hero, rows in samples.items():
+        temp = sample_dir / f'{hero}.part'
+        temp.write_bytes(pack_samples(rows))
+        temp.replace(temp.with_suffix('.bin'))
     for name, payload in files.items():
         path = Path('data') / f'{name}.json'
         temp = path.with_suffix('.part')
@@ -82,5 +94,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--revision', default='main')
     parser.add_argument('--workers', type=int, default=5)
+    parser.add_argument('--discard-archives', action='store_true',
+                        help='Remove newly downloaded raw archives after reducing each batch')
     args = parser.parse_args()
-    refresh(args.revision, args.workers)
+    refresh(args.revision, args.workers, args.discard_archives)

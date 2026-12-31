@@ -4,20 +4,37 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const iconIndex = 'public/art/icons.json'
 const wikiIndex = '.cache/wiki.json'
-const sampleDir = `samples/v5/${JSON.parse(readFileSync('data/analysis.json', 'utf8')).revision}`
+const sampleDir = `samples/v6/${JSON.parse(readFileSync('data/analysis.json', 'utf8')).revision}`
 
 export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     viteSingleFile(),
-    mode === 'pages' && {
+    {
       name: 'hero-samples',
+      apply: 'build',
+      // Pages fetches only the current character. File builds stay standalone.
       generateBundle() {
-        const samples: Record<string, string> = JSON.parse(readFileSync('data/samples.json', 'utf8'))
-        for (const [id, payload] of Object.entries(samples)) {
-          const fileName = `${sampleDir}/${id}.bin`
-          this.emitFile({ type: 'asset', fileName, source: Buffer.from(payload, 'base64') })
+        const files = readdirSync('data/samples').filter(file => /^\d+\.bin$/.test(file))
+        if (mode === 'pages') {
+          for (const file of files) {
+            const source = readFileSync('data/samples/' + file)
+            this.emitFile({ type: 'asset', fileName: sampleDir + '/' + file, source })
+          }
         }
+      },
+      transformIndexHtml: {
+        order: 'post',
+        handler(html) {
+          if (mode === 'pages') return html
+          const tags = readdirSync('data/samples')
+            .filter(file => /^\d+\.bin$/.test(file))
+            .map(file => {
+              const payload = readFileSync('data/samples/' + file, 'base64')
+              return '<script type="application/octet-stream" id="hero-' + file + '">' + payload + '</script>'
+            })
+          return html.replace('<body>', '<body>' + tags.join(''))
+        },
       },
     },
   ],

@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from analysis import add_view, group, unique_views, version_key
 from extract import Header, qualifies, reduce_view
 from timeline import add_hand, add_timeline, estimate_exchanges, round_stats
-from refresh import past_window, BATCH
+from refresh import past_season, BATCH
 
 
 class AnalysisTest(unittest.TestCase):
@@ -40,13 +40,15 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(rows[1]['totals']['estimatedExchanges'], 3)
         self.assertEqual(rows[1]['totals']['exchangeSamples'], 3)
 
-    def test_patch_window_requires_five_versions_and_an_older_boundary(self):
-        rows = [{f'1.8.{i}': 4} for i in range(12, 7, -1)]
+    def test_season_boundary_needs_a_full_gap_and_an_earlier_ranked_season(self):
+        rows = [{f'1.8.{i}': 4} for i in range(24, -1, -1)]
         self.assertGreater(version_key('1.8.10'), version_key('1.8.9'))
-        self.assertFalse(past_window(rows * BATCH))
-        older = [{'1.8.7': 1}] * BATCH
-        self.assertTrue(past_window(rows + older))
-        self.assertFalse(past_window(rows + older + [{'1.8.8': 1, '1.8.7': 2}]))
+        empty = [{}] * BATCH
+        self.assertFalse(past_season(rows, [9]))
+        self.assertFalse(past_season(empty, [9]))
+        self.assertFalse(past_season(rows + empty[1:], [9]))
+        self.assertFalse(past_season(rows + empty, [0, 10]))
+        self.assertTrue(past_season(rows + empty, [0, 9]))
 
     def test_only_ranked_games(self):
         for mode in (None, 0, 1, 2, 4):
@@ -102,14 +104,16 @@ class AnalysisTest(unittest.TestCase):
         rows = defaultdict(round_stats)
         pick = dict(id=1, pendings=[20, 21], selected=20)
         opening = dict(level=1, exp=1, life=100, talents=[], dao=[])
-        advanced = dict(opening, level=3, talents=[dict(id=2, selected=41), dict(id=3, selected=42)],
-                        dao=[dict(id=2, selected=27)])
+        advanced = dict(opening, level=3, talents=[dict(id=2, selected=41, pendings=[41, 43]), dict(id=3, selected=42)],
+                        dao=[dict(id=2, selected=27, pendings=[27, 27, 12])])
         sample = add_timeline(rows, dict(career=1, code=123, uid='A', rounds=[
             [1, True, [40], [0], [pick]],
             [2, False, [40, 41, 42], [1000001, 1010001], [pick]],
             [3, True, [40, 41, 42], [0], [pick]],
         ], progress=[opening, advanced, advanced]))
-        self.assertEqual(set(sample), {'career', 'rounds', 'dao', 'strategies'})
+        self.assertEqual(sample['talentChoices'], [[2, 2, 41, [41, 43]], [2, 3, 42, []]])
+        self.assertEqual(sample['dao'], [[2, 27, [12, 27]]])
+        self.assertEqual(rows[2]['daoOffers'], {12: 1, 27: 1})
         self.assertEqual(sample['career'], 1)
         self.assertEqual(sample['strategies'], [[1, 20, [20, 21]]])
         self.assertEqual(sample['rounds'][1][7], [41, 42])

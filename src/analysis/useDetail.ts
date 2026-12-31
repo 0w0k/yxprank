@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import raw from '../../data/samples.json?raw'
 import { career, strategy } from '../catalog.ts'
 import { filterGames, summarize, unpackSamples, type Filters, type Samples } from './samples.ts'
 
 // Keep local builds usable via file:// while Pages downloads only the active hero.
 declare const __SAMPLE_DIR__: string
-const payloads: Record<number, string> | null = import.meta.env.MODE === 'pages' ? null : JSON.parse(raw)
 
 async function loadSamples(hero: number, signal: AbortSignal) {
-  if (payloads) return unpackSamples(payloads[hero]!)
-  const response = await fetch(`./${__SAMPLE_DIR__}/${hero}.bin`, { signal })
+  const packed = document.getElementById('hero-' + hero + '.bin')?.textContent
+  if (packed) return unpackSamples(packed)
+  const folder = import.meta.env.DEV ? 'data/samples' : __SAMPLE_DIR__
+  const response = await fetch('./' + folder + '/' + hero + '.bin', { signal })
   if (!response.ok) throw new Error(`Cannot load samples: ${response.status}`)
   return unpackSamples(await response.arrayBuffer())
 }
@@ -23,7 +23,7 @@ export function filterLabel(filters: Filters) {
     .join(' · ')
 }
 
-export function useDetail(hero: number | undefined, version: string, filters: Filters) {
+export function useDetail(hero: number | undefined, filters: Filters) {
   const [loaded, setLoaded] = useState<{ hero: number; data?: Samples }>()
   useEffect(() => {
     if (hero === undefined) return
@@ -42,10 +42,10 @@ export function useDetail(hero: number | undefined, version: string, filters: Fi
   const data = current?.data
   const detail = useMemo(() => {
     if (!data) return
-    const source = version ? (data[version] ?? []) : Object.values(data).flat()
+    const source = Object.values(data).flat()
     const games = filterGames(source, filters)
     return { ...summarize(games), source, games, data }
-  }, [data, version, filters])
+  }, [data, filters])
   return { detail, failed: !!current && !data }
 }
 
