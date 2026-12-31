@@ -30,7 +30,7 @@ npm run build
 
 详情页支持按百家之道和副职业交叉筛选。策略可按名称、修道者或 ID 搜索。副职业取复盘根记录的 `data.career`，0 对应无副职业。策略须在对应候选列表中且实际选中，同局重复选择只算一局。筛选保留命中对局的全部轮次，包括选择前的轮次。命中数、各页签、卡组、版本对比和 CSV 使用同一批对局。页脚的数据范围和全角色统计口径只随版本变化。
 
-悬停或用键盘聚焦图片可查看当前游戏配置的效果。头像显示初始仙命，合并卡牌显示各等级或境界的效果，卡组选择「区分等级」后显示对应卡牌的实际等级。说明来自本地配置快照，历史版本的数值可能不同。
+悬停或用键盘聚焦图片可查看当前资料的效果。头像显示初始仙命，合并卡牌显示各等级或境界的效果，卡组选择「区分等级」后显示对应卡牌的实际等级。历史版本的数值可能不同。
 
 [Hugging Face 归档](https://huggingface.co/datasets/sharpobject/yxp_replays)中只读取 `_p0.json` 且 `data.battleRank === 0`、`seasonMec === 10`、`gameMode === 3` 的天梯第一名记录。按版本号各段的数值选最新五个小版本，然后保留 `beginRankScore > 4500`，排除其他模式和模式未知的对局。排除空记录或无法逐轮核对主视角身份的样本，同一对局码及 UID 去重。每个视角保留输掉的轮次。结果描述第一名样本，不能代表全服胜率。
 
@@ -80,6 +80,16 @@ npm run build
 `data/replays/` 和 `data/source.json` 是单局解析回归测试使用的固定样本。`npm run data` 只复现此测试样本。
 
 ## 名称与插图
+
+Pages 每次构建都会从[弈仙牌 Wiki](https://sharpobject.github.io/yxp_wiki/zh/) 的[源码](https://github.com/sharpobject/yxp_wiki)稀疏检出中文图鉴和相关图片，即使复盘数据命中缓存也会执行。卡牌按各级 ID、仙命按配置 ID 和境界、百家之道按轮次页的 `configId` 关联。角色仙命另校验图标编号和名称。生成的纯文本和 WebP 随站点发布，未匹配的条目保留本地配置。页脚统计口径显示 Wiki 提交号。构建中若复盘源变化会重算一次，发布前仍有变化则停止发布。
+
+本地可选同步，需已安装 Git 和下文所用的 Python 数据依赖。生成结果位于 `.cache/wiki.json` 和 `public/wiki/`，不修改仓库内的游戏配置。
+
+```sh
+python -m pip install -r scripts/requirements.txt -r scripts/wiki-requirements.txt
+python scripts/sync_wiki.py
+npm run build
+```
 
 [data/names.json](data/names.json) 是本机游戏 Build 27685464 的静态名称表，依据 Localization、CharacterConfig、CardConfig、TalentConfig 和 XianMoNpcConfig 整理。卡牌编号的万位与十万位通常表示升级阶段。梦牌和澄心剑胚的这两位表示境界，另取 `fixedLevels`。部分策略选项没有对应的策略名称，保留为 `#ID`。
 

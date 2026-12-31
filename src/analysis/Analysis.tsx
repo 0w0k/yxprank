@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronDown, ChevronRight, CircleHelp, Download, Search } fr
 import { Avatar } from '../Avatar.tsx'
 import { GameIcon } from '../GameIcon.tsx'
 import { saveCsv } from './csv.ts'
-import { cardName, character, talent, strategy } from '../catalog.ts'
+import { cardName, character, talent, strategy, wiki } from '../catalog.ts'
 import { dateTime } from '../replay.ts'
 import { Comparison } from './Comparison.tsx'
 import { Timeline } from './Timeline.tsx'
@@ -72,12 +72,18 @@ function Scope({ data }: { data: typeof all }) {
           符合分数的 {format(audit.passing ?? 0)} 份文件中，排除身份不一致 {format(audit.identity ?? 0)}{' '}
           份、空记录 {format(audit.empty ?? 0)} 份、冲突 {format(audit.conflict ?? 0)} 份，并合并重复记录{' '}
           {format(audit.duplicates ?? 0)} 份。数据快照 {report.revision.slice(0, 10)}，每日北京时间 06:17
-          计划更新。
+          计划更新，10:47 检查是否需要补跑。
         </p>
         <p>
           只提取归档中 p0 且 battleRank = 0 的主视角，按 UID
           核对每轮身份。轮胜率只描述最终第一名玩家在样本中的表现，不能推断全服胜率。
         </p>
+        {wiki && (
+          <p>
+            图片和效果优先使用 <a href="https://sharpobject.github.io/yxp_wiki/zh/">弈仙牌 Wiki</a>
+            （{wiki.revision.slice(0, 10)}），未匹配的条目使用本地资料。历史版本的效果可能不同。
+          </p>
+        )}
       </div>
     </details>
   )

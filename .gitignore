@@ -3,6 +3,7 @@ dist/
 .cache/
 __pycache__/
 public/art/
+public/wiki/
 output/*.csv
 *.local
 *.log

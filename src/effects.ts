@@ -8,13 +8,14 @@ import {
   strategy,
   talent,
   visitor,
+  wiki,
   type IconKind,
 } from './catalog.ts'
 import { cardInfo } from './replay.ts'
 
-const cards: Record<number, string> = effects.Card
-const talents: Record<number, string> = effects.Talent
-const strategies: Record<number, string> = effects.XianMoStrategy
+const cards: Record<number, string> = { ...effects.Card, ...wiki?.effects.Card }
+const talents: Record<number, string> = { ...effects.Talent, ...wiki?.effects.Talent }
+const strategies: Record<number, string> = { ...effects.XianMoStrategy, ...wiki?.effects.XianMoStrategy }
 const skips: Record<number, string> = effects.npc
 const initial: Record<number, number> = effects.avatar
 const careers: Record<number, string> = effects.career
