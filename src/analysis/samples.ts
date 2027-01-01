@@ -25,6 +25,7 @@ export type Samples = Record<string, Sample[]>
 export interface Filters {
   career?: number
   strategy?: number
+  strategies?: readonly number[]
 }
 
 export async function unpackSamples(encoded: string | ArrayBuffer): Promise<Samples> {
@@ -37,12 +38,18 @@ export function chosen(game: Sample) {
   return new Set(game.strategies.filter(([, id, offers]) => offers.includes(id)).map(([, id]) => id))
 }
 
-export function filterGames(games: Sample[], { career, strategy }: Filters) {
+export function filterGames(games: Sample[], { career, strategy, strategies }: Filters) {
   return games.filter(
     (game) =>
       (career === undefined || game.career === career) &&
-      (strategy === undefined || chosen(game).has(strategy)),
+      (strategy === undefined || chosen(game).has(strategy)) &&
+      (!strategies?.length || includesAny(game, strategies)),
   )
+}
+
+function includesAny(game: Sample, ids: readonly number[]) {
+  const picks = chosen(game)
+  return ids.some((id) => picks.has(id))
 }
 
 function emptyRound(round: number): RoundStats & { round: number } {

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net40</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DebugType>none</DebugType>
+    <YxSdk Condition="'$(YxSdk)' == ''">$(MSBuildThisFileDirectory)..\..\yixianpai-mod-sdk</YxSdk>
+    <YxRefs Condition="'$(YxRefs)' == ''">$(YxSdk)\refs</YxRefs>
+    <NoWarn>CS1701;CS1702</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\*.cs" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net40" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="$(YxSdk)\sdk\net40\Yx.ModSdk.Core.dll;$(YxSdk)\sdk\net40\Yx.ModSdk.dll" Private="false" />
+    <Reference Include="$(YxRefs)\*.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -9,14 +9,21 @@ const sampleDir = `samples/v7/${JSON.parse(readFileSync('data/analysis.json', 'u
 export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
+    mode === 'mod' && {
+      name: 'rank-window',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: (html) => html.replace('/src/main.tsx', '/src/mod/main.tsx'),
+      },
+    },
     viteSingleFile(),
     {
       name: 'hero-samples',
       apply: 'build',
-      // Pages fetches only the current character. File builds stay standalone.
+      // Pages and WebView2 fetch only the current character. File builds stay standalone.
       generateBundle() {
         const files = readdirSync('data/samples').filter(file => /^\d+\.bin$/.test(file))
-        if (mode === 'pages') {
+        if (mode === 'pages' || mode === 'mod') {
           for (const file of files) {
             const source = readFileSync('data/samples/' + file)
             this.emitFile({ type: 'asset', fileName: sampleDir + '/' + file, source })
@@ -26,7 +33,7 @@ export default defineConfig(({ mode }) => ({
       transformIndexHtml: {
         order: 'post',
         handler(html) {
-          if (mode === 'pages') return html
+          if (mode === 'pages' || mode === 'mod') return html
           const tags = readdirSync('data/samples')
             .filter(file => /^\d+\.bin$/.test(file))
             .map(file => {

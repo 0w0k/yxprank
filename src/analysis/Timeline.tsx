@@ -92,7 +92,7 @@ function Breakdown({
   )
 }
 
-function Events({ stats, round }: { stats: RoundStats; round: number }) {
+export function Events({ stats, round }: { stats: RoundStats; round: number }) {
   const { totals, breakthroughs, realms, held, gained, picks, strategies, offers, dao } = stats
   const { views, exp } = totals
   return (
@@ -150,7 +150,7 @@ function Events({ stats, round }: { stats: RoundStats; round: number }) {
   )
 }
 
-function Battle({
+export function Battle({
   detail,
   filterLabel,
   hero,

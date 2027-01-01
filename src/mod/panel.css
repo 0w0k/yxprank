@@ -1,0 +1,40 @@
+:root { scrollbar-width: thin; scrollbar-color: #b3ccc4 transparent; }
+.live { padding: 0 15px 22px; border-left: 1px solid #bfd5ce; min-height: 100vh; }
+.live header { margin: 0 -15px; padding: 14px 15px 12px; background: #123e39; color: white; }
+.hero { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.hero .avatar { width:44px; flex:none; }
+.hero h1 { font-size:1.28rem; margin-bottom:3px; }
+.hero span, .live header small { color:#d4ede6; font-size:.85rem; line-height:1.55; }
+.hero strong { white-space:nowrap; margin-left:auto; font-size:1.15em; color:#ffdf91; }
+.hero .icon { flex:none; color:#d4ede6; width:24px; }
+.hero .icon:hover { color:#123e39; }
+.priorities h2 { font-size:1.12rem; padding:16px 0 10px; }
+.priorities h2 small { margin-left:auto; }
+.pick { display:grid; grid-template-columns:18px 1fr auto 4em; gap:6px; min-height:44px; padding:5px 6px; align-items:center; border-bottom:1px solid #e6eeec; }
+.pick b { text-align:center; color:#6a7d79; }
+.pick span { display:flex; align-items:center; font-weight:500; font-size:.96rem; }
+.pick .game-icon { width:2em; height:2em; }
+.pick strong { text-align:right; color:#086751; }
+.pick.best { border-radius:7px; background:#fff4d9; border-color:transparent; }
+.best b, .best strong { color:#976003; }
+.scope-note, .card-scores { display:block; margin-top:10px; line-height:1.5; }
+.card-scores summary { color:var(--jade); font-weight:600; }
+.card-score { display:grid; grid-template-columns:1fr auto 3em; align-items:center; padding:5px 0; }
+.card-score b { color:var(--jade); text-align:right; }
+.views { display:flex; gap:22px; margin-top:13px; }
+.views button { color:var(--muted); border-bottom:3px solid transparent; padding:10px 0; font-weight:600; }
+.views button[aria-pressed=true] { color:var(--jade); border-color:var(--jade); }
+.live .lifecycle { display:block; padding:0; }
+.live .break-grid { grid-template-columns:1fr; }
+.live .break-row { gap:.4em; }
+.live .break-row span:not(:first-child), .live .break-row small { white-space:nowrap; }
+.live .deck-export { display:none; }
+.empty { text-align:center; padding:32px 10px; color:var(--muted); }
+.expand { width:100%; height:100vh; writing-mode:vertical-rl; color:#ffdf91; background:#123e39; }
+.expand svg { width:18px; height:18px; }
+
+.round-guide { padding: 8px 0; border-bottom: 1px solid #c6dcd7; }
+.round-guide p { line-height: 1.55; margin: 5px 0; }
+.round-guide b { color: var(--jade); }
+.round-guide .swap b { color: #ac421b; }
+.round-guide small { display: block; color: var(--muted); }
