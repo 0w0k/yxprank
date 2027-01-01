@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => ({
     },
   ],
   define: {
+    __BUILT_AT__: Date.now(),
     __SAMPLE_DIR__: JSON.stringify(sampleDir),
     __WIKI__: existsSync(wikiIndex) ? readFileSync(wikiIndex, 'utf8') : 'null',
     __GAME_ICONS__: existsSync(iconIndex) ? readFileSync(iconIndex, 'utf8') : '{}',

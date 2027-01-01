@@ -27,6 +27,7 @@
 .hero-picker select:hover { border-color:var(--jade); }
 .hero-picker svg { position:absolute; right:.8em; pointer-events:none; }
 .report-footer { margin-top:1.6rem; }
+.report-footer time { white-space:nowrap; font-variant-numeric:tabular-nums; }
 .report-footer > p { color:var(--muted); font-size:.92rem; line-height:1.6; margin-bottom:.7em; text-wrap:balance; }
 .scope { color:#44534f; font-size:.9em; }
 .scope summary { flex-wrap:wrap; padding:.88em 1.2em; border-radius:9px; background:#eef7f4; }

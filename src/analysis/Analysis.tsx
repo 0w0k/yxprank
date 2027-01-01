@@ -26,6 +26,8 @@ import type { Filters, Summary } from './samples.ts'
 import { useDetail, filterLabel } from './useDetail.ts'
 import './analysis.css'
 
+declare const __BUILT_AT__: number
+
 const labels = {
   cards: cardName,
   talents: talent,
@@ -467,6 +469,11 @@ export function Analysis() {
           {heroes.length > 0 &&
             ` · ${dateTime(data.start).slice(0, 10)} 至 ${dateTime(data.end).slice(0, 10)}`}
         </p>
+        {import.meta.env.PROD && (
+          <p>
+            最后构建时间（北京时间）<time dateTime={new Date(__BUILT_AT__).toISOString()}>{dateTime(__BUILT_AT__)}</time>
+          </p>
+        )}
         <Scope data={data} />
       </footer>
     </main>
